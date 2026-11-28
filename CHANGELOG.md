@@ -2,6 +2,15 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.10.1] — Red and black redesign
+
+### Changed
+- **New look across the web app and README:** a red-and-black theme (signal red on near-black, with a matching light theme) and new type: **Unbounded** for headings, **DM Sans** for text and **IBM Plex Mono** for code.
+- The fonts ship with VoxCode (SIL Open Font License, in `voxcode/ui/fonts/`), so the UI looks the same offline.
+- README artwork is regenerated with the new palette and fonts, and adds two section banners (Agent crew, See your code) and three feature cards. Badges, the diagram and every screenshot match.
+- The README quick start lists every page of the web app.
+- The crew page's recent-runs list scrolls instead of growing the page.
+
 ## [0.10.0] — One app: command palette, codebase map, search playground
 
 ### Added

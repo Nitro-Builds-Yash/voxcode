@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Nitro-Builds-Yash/voxcode/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white&labelColor=1a1310"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-fbbf24?style=for-the-badge&logo=python&logoColor=fbbf24&labelColor=1a1310">
-  <img alt="Rust core" src="https://img.shields.io/badge/core-rust-fb923c?style=for-the-badge&logo=rust&logoColor=fb923c&labelColor=1a1310">
-  <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-fb7185?style=for-the-badge&labelColor=1a1310">
-  <a href="https://github.com/Nitro-Builds-Yash/voxcode/pkgs/container/voxcode"><img alt="Docker image" src="https://img.shields.io/badge/ghcr.io-voxcode-7dd3fc?style=for-the-badge&logo=docker&logoColor=7dd3fc&labelColor=1a1310"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-e879f9?style=for-the-badge&labelColor=1a1310"></a>
+  <a href="https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Nitro-Builds-Yash/voxcode/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white&labelColor=111010"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-ff2e43?style=for-the-badge&logo=python&logoColor=ff2e43&labelColor=111010">
+  <img alt="Rust core" src="https://img.shields.io/badge/core-rust-ff5a3c?style=for-the-badge&logo=rust&logoColor=ff5a3c&labelColor=111010">
+  <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-ff7b86?style=for-the-badge&labelColor=111010">
+  <a href="https://github.com/Nitro-Builds-Yash/voxcode/pkgs/container/voxcode"><img alt="Docker image" src="https://img.shields.io/badge/ghcr.io-voxcode-f7f4f4?style=for-the-badge&logo=docker&logoColor=f7f4f4&labelColor=111010"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b3001e?style=for-the-badge&labelColor=111010"></a>
 </p>
 
 <h3 align="center">Ask your repository questions out loud. Get answers with sources,<br>or a patch that's already been applied, tested and reviewed in a sandbox.</h3>
@@ -37,7 +37,7 @@
 <p align="center"><img src="docs/assets/section-features.svg" alt="Features" width="100%"></p>
 
 <p align="center">
-  <img src="docs/assets/features.svg" width="100%" alt="Features: voice-first with wake word and barge-in; code-aware hybrid search with a precise call graph and git history; plan-edit-test-repair patches tested in a network-isolated sandbox; Rust core up to 157x faster; any model from Ollama to Anthropic, OpenAI, Gemini, Groq and OpenRouter; private by default with secret redaction and LOCAL_ONLY mode.">
+  <img src="docs/assets/features.svg" width="100%" alt="Features: voice-first with wake word and barge-in; code-aware hybrid search with a precise call graph and git history; plan-edit-test-repair patches tested in a network-isolated sandbox; Rust core up to 157x faster; any model from Ollama to Anthropic, OpenAI, Gemini, Groq and OpenRouter; private by default with secret redaction and LOCAL_ONLY mode; a crew of agents you can supervise; an interactive codebase map and search playground; one app with a command palette and light and dark themes.">
 </p>
 
 <a id="quick-start"></a>
@@ -49,6 +49,16 @@ pip install -e ".[all]"            # server, semantic search, voice, MCP
 cp .env.example .env               # pick a provider (Ollama by default, so nothing leaves your machine)
 voxcode serve                      # web UI → http://127.0.0.1:8000 · API docs → /docs
 ```
+
+Open **http://127.0.0.1:8000** and press **Ctrl/⌘ K** for the command palette.
+
+| Page | What it's for |
+|---|---|
+| `/` **Ask** | Talk or type to your code: streamed answers, patches, voice and tone |
+| `/crew` **Agent crew** | Hand a task to a team of agents and watch them work; `/crew/insights` for outcomes and spend |
+| `/map` **Codebase map** | Explore the call graph, click any function to read and follow it |
+| `/search` **Search playground** | Compare keyword, semantic and hybrid search and see why each result ranks |
+| `/review` **Reviews** | Annotate and approve plans and patches before they run |
 
 Then talk to a repository from the terminal:
 
@@ -104,8 +114,8 @@ Index projects by their container path, e.g. `/workspace/my-project`. The image 
 |:---:|---|---|
 | <img src="https://cdn.simpleicons.org/visualstudiocode/007ACC" width="22"> | **VS Code** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> to talk, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> for hands-free, or `@vox` in Chat. The diff opens side by side; say **“accept”**. ([extension](vscode-extension/README.md)) |
 | <img src="https://cdn.simpleicons.org/anthropic/D97757" width="22"> | **Claude Desktop · Claude Code · Cursor** | `voxcode mcp --repo .` exposes search, read, references, git history, propose-edit and apply-patch as MCP tools · `voxcode hook install claude` reviews Claude Code plans in VoxCode |
-| <img src="https://cdn.simpleicons.org/gnubash/4EAA25" width="22"> | **Terminal** | `voxcode index · search · ask · edit · eval · swebench` |
-| <img src="https://cdn.simpleicons.org/fastapi/009688" width="22"> | **HTTP / web UI** | REST + SSE streaming + WebSocket voice; see [docs/api.md](docs/api.md) |
+| <img src="https://cdn.simpleicons.org/gnubash/4EAA25" width="22"> | **Terminal** | `voxcode index · search · ask · edit · crew · eval · swebench` |
+| <img src="https://cdn.simpleicons.org/fastapi/009688" width="22"> | **HTTP / web UI** | REST + SSE streaming + WebSocket voice, and a web app with Ask, Crew, Map, Search and Reviews; see [docs/api.md](docs/api.md) |
 | <img src="https://cdn.simpleicons.org/github/white" width="22"> | **GitHub** | Apply a change as a new branch or open a pull request directly |
 
 <details>
@@ -129,7 +139,7 @@ Index projects by their container path, e.g. `/workspace/my-project`. The image 
 </p>
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'Space Grotesk, Inter, sans-serif','primaryColor':'#1a1310','primaryTextColor':'#fff7ed','primaryBorderColor':'#fb7185','lineColor':'#fbbf24','secondaryColor':'#241a15','tertiaryColor':'#120d0b'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Unbounded, DM Sans, sans-serif','primaryColor':'#111010','primaryTextColor':'#f7f4f4','primaryBorderColor':'#ff2e43','lineColor':'#ff7b86','secondaryColor':'#1a1011','tertiaryColor':'#070707'}}}%%
 flowchart LR
     V["🎙️ Voice<br/>VAD · wake word · Whisper"] --> P
     E["🧩 VS Code · MCP · CLI · HTTP"] --> P
@@ -148,10 +158,12 @@ flowchart LR
 4. **Verify.** A change is planned, written as a diff, checked, tested in a sandbox and repaired until it passes.
 5. **You decide.** Accept it into your working tree, a new branch or a pull request. Undo any time.
 
+For bigger jobs, the [agent crew](#crew) splits the same pipeline across specialised agents that research in parallel and check each other's work.
+
 More in [architecture.md](docs/architecture.md).
 
 <a id="crew"></a>
-## 🤝 Agent crew
+<p align="center"><img src="docs/assets/section-crew.svg" alt="Agent crew" width="100%"></p>
 
 One command, six specialised agents. `voxcode crew "…"` (or the `/crew` page) runs a small team on the task:
 
@@ -181,7 +193,7 @@ voxcode crew "add input validation to the /index route" --mode change --tests
 ```
 
 <a id="explore"></a>
-## 🗺️ Codebase map and search playground
+<p align="center"><img src="docs/assets/section-explore.svg" alt="See your code" width="100%"></p>
 
 Every page shares one app shell with a light/dark theme and a **command palette** (`Ctrl/⌘ K`). Type a question and send it to Ask, the crew, search or the map.
 
@@ -274,8 +286,9 @@ voxcode/
 ├── voxcode/              🐍 Python package
 │   ├── api/              FastAPI routes, auth, SSE/WebSocket streaming
 │   ├── agent/            Q&A pipeline, planner, edit loop, tool agent, memory
+│   ├── crew/             multi-agent crew: roles, metering, live traces
 │   ├── codebase/         scanner, tree-sitter parser, chunker, indexer, call graphs, git history
-│   ├── retrieval/        BM25, embeddings, Qdrant, fusion, reranker, query rewriting
+│   ├── retrieval/        BM25, embeddings, local TF-IDF/SVD, Qdrant, fusion, reranker
 │   ├── generation/       context builder, prompts, streaming LLM providers
 │   ├── execution/        diffs, patch apply/undo, test runner, Docker sandbox
 │   ├── voice/            STT, VAD + wake word, prosody, commands, TTS
@@ -284,7 +297,7 @@ voxcode/
 │   ├── integrations/     MCP server, GitHub branches and PRs
 │   ├── monitoring/       Prometheus metrics, OpenTelemetry tracing
 │   ├── evaluation/       retrieval, SWE-bench and answer-quality benchmarks
-│   └── ui/               web UI served at /
+│   └── ui/               web app: Ask, Crew, Map, Search, Reviews + shared shell
 ├── native/               🦀 Rust core (PyO3 + maturin)
 ├── vscode-extension/     🧩 VS Code extension (TypeScript)
 ├── tests/                ✅ unit/ and integration/ (no models or network needed)

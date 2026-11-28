@@ -1,33 +1,47 @@
-/* VoxCode app shell: design tokens (dark + light), navigation rail, command palette. */
+/* VoxCode app shell: "Red and black" design tokens (dark + light), navigation rail, command palette.
+   Fonts are bundled (SIL OFL, see fonts/), so the UI works offline. Accent names are slots:
+   --amber is the primary (signal red), --coral the second, --magenta the deepest crimson. */
+@font-face { font-family: 'Unbounded'; font-style: normal; font-weight: 400 500; font-display: swap; src: url(/static/fonts/unbounded-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Unbounded'; font-style: normal; font-weight: 600 900; font-display: swap; src: url(/static/fonts/unbounded-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/dm-sans-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(/static/fonts/dm-sans-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url(/static/fonts/dm-sans-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 700 900; font-display: swap; src: url(/static/fonts/dm-sans-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600 900; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2'); }
 :root {
-  --bg0: #120d0b; --card: #1f1714; --card2: #261c17; --glass: rgba(31, 23, 20, .86); --input: #160f0c;
-  --border: #3a2a22; --border2: #4a372c; --text: #fff7ed; --muted: #d6c4b8; --faint: #9a8579;
-  --code-bg: #2a1e18; --code-fg: #fed7aa; --hdr: rgba(18, 13, 11, .86); --glow: #3a1d1f; --shadow: 0 18px 60px rgba(0, 0, 0, .45);
-  --amber: #fbbf24; --coral: #fb7185; --magenta: #e879f9; --mint: #6ee7b7; --sky: #7dd3fc; --violet: #a78bfa; --red: #f87171;
-  --ok-line: #2c6b55; --bad-line: #7c2f3a; --info-line: #29566b; --on-grad: #1a0f0c;
-  --grad: linear-gradient(90deg, var(--amber), var(--coral) 50%, var(--magenta));
-  --head: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bg0: #070707; --card: #111010; --card2: #181314; --glass: rgba(17, 16, 16, .86); --input: #0c0b0b;
+  --border: #2e1a1c; --border2: #4a2428; --text: #f7f4f4; --muted: #c9bfc0; --faint: #857879;
+  --code-bg: #1c1112; --code-fg: #ff9aa3; --hdr: rgba(7, 7, 7, .86); --glow: #3a0a10; --shadow: 0 18px 60px rgba(0, 0, 0, .6);
+  --amber: #ff2e43; --coral: #ff7b86; --magenta: #b3001e; --mint: #4ade80; --sky: #e5e5e5; --violet: #ff9aa3; --red: #ff2e43;
+  --ok-line: #14532d; --bad-line: #7f1d1d; --info-line: #3f3f46; --on-grad: #ffffff;
+  --grad: linear-gradient(90deg, #ff2e43, #e0102a 55%, #8f0018);
+  --head: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
+  --sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --rail: 64px;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg0: #fbf7f3; --card: #ffffff; --card2: #f6eee8; --glass: rgba(255, 255, 255, .92); --input: #ffffff;
-  --border: #eadbd0; --border2: #dcc7b8; --text: #23170f; --muted: #5b4a3f; --faint: #8a786c;
-  --code-bg: #fbeee4; --code-fg: #9a3412; --hdr: rgba(251, 247, 243, .9); --glow: #fde2d6; --shadow: 0 18px 50px rgba(80, 40, 20, .14);
-  --amber: #b45309; --coral: #e11d48; --magenta: #a21caf; --mint: #047857; --sky: #0369a1; --violet: #6d28d9; --red: #dc2626;
-  --ok-line: #a7f3d0; --bad-line: #fecaca; --info-line: #bae6fd; --on-grad: #fff;
-  --grad: linear-gradient(90deg, #f59e0b, #f43f5e 50%, #d946ef);
+  --bg0: #faf7f7; --card: #ffffff; --card2: #f6eded; --glass: rgba(255, 255, 255, .94); --input: #ffffff;
+  --border: #ecdcdd; --border2: #dcc3c5; --text: #120a0b; --muted: #4a3b3d; --faint: #85777a;
+  --code-bg: #fdf0f1; --code-fg: #b3001e; --hdr: rgba(250, 247, 247, .92); --glow: #ffe1e4; --shadow: 0 18px 50px rgba(80, 10, 20, .12);
+  --amber: #d90429; --coral: #e5484d; --magenta: #8f0018; --mint: #15803d; --sky: #3f3f46; --violet: #c2185b; --red: #d90429;
+  --ok-line: #bbf7d0; --bad-line: #fecdd3; --info-line: #d4d4d8; --on-grad: #ffffff;
+  --grad: linear-gradient(90deg, #ff2e43, #d90429 55%, #8f0018);
   color-scheme: light;
 }
 html { background: var(--bg0); }
+body { -webkit-font-smoothing: antialiased; }
+code, pre, kbd { font-variant-ligatures: none; }
+::selection { background: rgba(255, 46, 67, .3); }
 body.vx-shell { padding-left: var(--rail); min-height: 100vh; transition: background-color .2s, color .2s; }
 
 /* ---------------------------------------------------------------- rail */
 .vx-rail { position: fixed; inset: 0 auto 0 0; width: var(--rail); z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 12px 0; background: var(--hdr); backdrop-filter: blur(12px); border-right: 1px solid var(--border); }
-.vx-logo { width: 38px; height: 38px; border-radius: 11px; background: var(--grad); display: grid; place-items: center; margin-bottom: 12px; box-shadow: 0 6px 22px rgba(251, 113, 133, .35); }
+.vx-logo { width: 38px; height: 38px; border-radius: 11px; background: var(--grad); display: grid; place-items: center; margin-bottom: 12px; box-shadow: 0 0 22px rgba(255, 46, 67, .5); }
 .vx-logo svg { width: 20px; height: 20px; stroke: var(--on-grad); }
 .vx-rail a, .vx-rail button { position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--faint);
   background: none; border: 1px solid transparent; cursor: pointer; text-decoration: none; padding: 0; transition: color .15s, background .15s; }

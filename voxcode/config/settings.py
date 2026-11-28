@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     # ----------------------------------------------------------------- app
     APP_NAME: str = "VoxCode"
-    APP_VERSION: str = "0.10.0"
+    APP_VERSION: str = "0.10.1"
     DEBUG: bool = False
     HOST: str = "127.0.0.1"
     PORT: int = 8000

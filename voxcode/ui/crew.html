@@ -26,6 +26,7 @@
   button { font: 600 13px var(--sans); color: var(--text); background: var(--card2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; cursor: pointer; }
   button.primary { background: var(--grad); color: var(--on-grad); border: 0; width: 100%; padding: 11px; margin-top: 12px; font-size: 14px; }
   button:disabled { opacity: .5; cursor: default; }
+  #runs { max-height: 46vh; overflow: auto; margin-right: -6px; padding-right: 6px; }
   .runs a { display: block; padding: 9px 10px; border-radius: 10px; text-decoration: none; color: var(--muted); border: 1px solid transparent; }
   .runs a:hover, .runs a.on { background: var(--card2); border-color: var(--border); color: var(--text); }
   .runs .t { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .runs .m { font-size: 11.5px; color: var(--faint); }
@@ -38,7 +39,7 @@
   .agent .hd { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); background: var(--card2); }
   .agent .dot { width: 10px; height: 10px; border-radius: 50%; }
   .agent.working .dot { animation: pulse 1.2s infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(251,191,36,.18); opacity: .6; } }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(255,46,67,.25); opacity: .6; } }
   .agent .name { font: 700 14.5px var(--head); flex: 1; text-transform: capitalize; } .agent .usage { font: 11px var(--mono); color: var(--faint); }
   .agent .log { padding: 8px 12px 12px; overflow: auto; }
   .ev { padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 13px; } .ev:last-child { border-bottom: 0; }
@@ -53,7 +54,7 @@
   .badge.ok { color: var(--mint); border-color: var(--ok-line); } .badge.bad { color: var(--red); border-color: var(--bad-line); } .badge.info { color: var(--sky); border-color: var(--info-line); }
   .answer { white-space: pre-wrap; font-size: 15px; line-height: 1.65; }
   pre.diff { background: var(--input); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow: auto; font: 12.5px/1.6 var(--mono); max-height: 460px; margin: 0; }
-  .add { color: var(--mint); background: rgba(110,231,183,.08); display: inline-block; min-width: 100%; } .del { color: var(--red); background: rgba(248,113,113,.08); display: inline-block; min-width: 100%; }
+  .add { color: var(--mint); background: rgba(74,222,128,.10); display: inline-block; min-width: 100%; } .del { color: var(--red); background: rgba(251,113,133,.10); display: inline-block; min-width: 100%; }
   .issues li { margin: 4px 0; color: var(--muted); }
   .empty { text-align: center; padding: 60px 20px; color: var(--faint); }
   .empty h1 { font: 700 34px var(--head); letter-spacing: -1px; margin: 0 0 8px; color: var(--text); }
@@ -112,14 +113,14 @@ const TOKEN = window.VOXCODE_TOKEN || '';
 const $ = (s) => document.querySelector(s);
 const { esc, toast } = window.vox;
 const ROLE = {
-  planner: ['#fbbf24', 'Splits the task into research questions and a plan'],
-  researcher: ['#fb7185', 'Searches and reads code with tools, in parallel'],
-  writer: ['#7dd3fc', 'Writes the answer from the research notes'],
-  coder: ['#e879f9', 'Writes the patch from the plan and notes'],
-  tester: ['#6ee7b7', 'Runs the tests against the patch in a copy'],
-  reviewer: ['#a78bfa', 'Checks grounding or reviews the patch; sends it back'],
-  you: ['#fde68a', 'Approves or edits the plan (optional)'],
-  crew: ['#9a8579', 'Orchestrator'],
+  planner: ['#ff2e43', 'Splits the task into research questions and a plan'],
+  researcher: ['#ff7b86', 'Searches and reads code with tools, in parallel'],
+  writer: ['#f7f4f4', 'Writes the answer from the research notes'],
+  coder: ['#ff5a3c', 'Writes the patch from the plan and notes'],
+  tester: ['#4ade80', 'Runs the tests against the patch in a copy'],
+  reviewer: ['#ffb3ba', 'Checks grounding or reviews the patch; sends it back'],
+  you: ['#c9bfc0', 'Approves or edits the plan (optional)'],
+  crew: ['#857879', 'Orchestrator'],
 };
 const roleOf = (agent) => agent.split('-')[0];
 const colorOf = (agent) => (ROLE[roleOf(agent)] || ROLE.crew)[0];
@@ -360,10 +361,10 @@ function runChart(series) {
   for (let i = 0; i <= 2; i++) { const y = H - (H - 10) * (i / 2); svg += `<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--border)"/><text x="${pad - 4}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--faint)" font-family="monospace">${fmt(Math.round((max * i) / 2 / 1000))}k</text>`; }
   series.forEach((r, i) => {
     const h = ((H - 10) * r.tokens) / max, x = pad + 6 + i * (bw + 4);
-    const c = r.status === 'done' ? (r.kind === 'change' ? '#e879f9' : '#7dd3fc') : r.status === 'running' ? '#fbbf24' : '#f87171';
+    const c = r.status === 'done' ? (r.kind === 'change' ? '#ff2e43' : '#f7f4f4') : r.status === 'running' ? '#ff7b86' : '#6b6b6b';
     svg += `<a href="/crew/${r.id}"><rect x="${x}" y="${H - h}" width="${bw}" height="${h}" rx="3" fill="${c}" fill-opacity=".75"><title>${esc(r.task)}\n${fmt(r.tokens)} tokens · ${r.duration}s · ${r.status}</title></rect></a>`;
   });
-  return svg + `<text x="${pad}" y="${H + 16}" font-size="10.5" fill="var(--faint)" font-family="monospace">oldest → newest · blue answer · purple change · red failed/stopped</text></svg>`;
+  return svg + `<text x="${pad}" y="${H + 16}" font-size="10.5" fill="var(--faint)" font-family="monospace">oldest → newest · white answer · red change · grey failed/stopped</text></svg>`;
 }
 async function showInsights() {
   $('#crumb').textContent = 'Insights'; $('#status').style.display = 'none';

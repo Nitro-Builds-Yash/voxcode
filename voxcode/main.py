@@ -97,8 +97,8 @@ if UI_DIR.exists():
 
 
 _FAVICON = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#fb7185"/>'
-    '<path d="M16 7a4 4 0 0 0-4 4v5a4 4 0 0 0 8 0v-5a4 4 0 0 0-4-4zM9 15a7 7 0 0 0 14 0M16 22v4" stroke="#120d0b" '
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#ff2e43"/>'
+    '<path d="M16 7a4 4 0 0 0-4 4v5a4 4 0 0 0 8 0v-5a4 4 0 0 0-4-4zM9 15a7 7 0 0 0 14 0M16 22v4" stroke="#ffffff" '
     'stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>'
 )
 

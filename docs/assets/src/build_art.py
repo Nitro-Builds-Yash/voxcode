@@ -5,8 +5,8 @@
 GitHub strips CSS from READMEs, so the look (fonts and colours) lives in
 these SVGs. Fonts are subset to the characters used and embedded as WOFF2
 data URIs, so every viewer sees the same typography. Font packages come
-from npm (`npm pack @fontsource/space-grotesk @fontsource/inter
-@fontsource/jetbrains-mono`); all three are SIL Open Font License.
+from npm (`npm pack @fontsource/unbounded @fontsource/dm-sans
+@fontsource/ibm-plex-mono`); all three are SIL Open Font License.
 """
 
 from __future__ import annotations
@@ -20,25 +20,27 @@ from xml.sax.saxutils import escape
 
 OUT = Path(__file__).resolve().parents[1]
 
-# ── Theme: "Ember" ──────────────────────────────────────────────────────────
-BG_0, BG_1 = "#120d0b", "#211612"
-CARD, BORDER = "#1a1310", "#3a2a22"
-TEXT, MUTED, FAINT = "#fff7ed", "#d6c4b8", "#9a8579"
-AMBER, CORAL, MAGENTA = "#fbbf24", "#fb7185", "#e879f9"
-MINT, SKY, RED = "#6ee7b7", "#7dd3fc", "#f87171"
+# ── Theme: "Red and black" ──────────────────────────────────────────────────
+# The accent names are slots: AMBER is the primary (signal red), CORAL the
+# second (soft red), MAGENTA the third (deep crimson); MINT stays green for "ok".
+BG_0, BG_1 = "#070707", "#1a0a0c"
+CARD, BORDER = "#111010", "#2e1a1c"
+TEXT, MUTED, FAINT = "#f7f4f4", "#c9bfc0", "#857879"
+AMBER, CORAL, MAGENTA = "#ff2e43", "#ff7b86", "#b3001e"
+MINT, SKY, RED = "#4ade80", "#e5e5e5", "#ff2e43"
 GRAD = [(0, AMBER), (0.5, CORAL), (1, MAGENTA)]
 
-HEAD = "'Space Grotesk'"
-BODY = "'Inter'"
-MONO = "'JetBrains Mono'"
+HEAD = "'Unbounded'"
+BODY = "'DM Sans'"
+MONO = "'IBM Plex Mono'"
 
 FONT_FILES = {
-    ("Space Grotesk", 500): "space-grotesk/files/space-grotesk-latin-500-normal.woff2",
-    ("Space Grotesk", 700): "space-grotesk/files/space-grotesk-latin-700-normal.woff2",
-    ("Inter", 400): "inter/files/inter-latin-400-normal.woff2",
-    ("Inter", 600): "inter/files/inter-latin-600-normal.woff2",
-    ("JetBrains Mono", 400): "jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
-    ("JetBrains Mono", 700): "jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2",
+    ("Unbounded", 500): "unbounded/files/unbounded-latin-500-normal.woff2",
+    ("Unbounded", 700): "unbounded/files/unbounded-latin-700-normal.woff2",
+    ("DM Sans", 400): "dm-sans/files/dm-sans-latin-400-normal.woff2",
+    ("DM Sans", 600): "dm-sans/files/dm-sans-latin-600-normal.woff2",
+    ("IBM Plex Mono", 400): "ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+    ("IBM Plex Mono", 700): "ibm-plex-mono/files/ibm-plex-mono-latin-700-normal.woff2",
 }
 
 
@@ -98,15 +100,18 @@ class Svg:
         self, x, y, content, family=BODY, size=16, weight=400, fill=TEXT, anchor="start", extra="", spacing=0
     ):
         name = family.strip("'")
+        if name == "Unbounded":  # a wide display face: scale it to the space the layout gives headings
+            size = round(size * 0.78, 1)
+            spacing = min(spacing, 0) * 0.5
         weight = {
-            "Space Grotesk": 700 if weight >= 600 else 500,
-            "Inter": 600 if weight >= 600 else 400,
-            "JetBrains Mono": 700 if weight >= 600 else 400,
+            "Unbounded": 700 if weight >= 600 else 500,
+            "DM Sans": 600 if weight >= 600 else 400,
+            "IBM Plex Mono": 700 if weight >= 600 else 400,
         }[name]
         self.used.setdefault((name, weight), set()).update(content)
         self.add(
             f'<text x="{x}" y="{y}" font-family="{family}, sans-serif" font-size="{size}" font-weight="{weight}" '
-            f'fill="{fill}" text-anchor="{anchor}" letter-spacing="{spacing}" {extra}>{escape(content)}</text>'
+            f'fill="{fill}" text-anchor="{anchor}" letter-spacing="{spacing}" style="font-variant-ligatures:none" {extra}>{escape(content)}</text>'
         )
 
     def gradient(self, gid: str, stops=GRAD, x2=1, y2=0) -> str:
@@ -150,7 +155,7 @@ def fade_in(begin: float) -> str:
 def window(svg: Svg, x, y, w, h, title: str):
     svg.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="{CARD}" stroke="{BORDER}"/>')
     svg.add(
-        f'<path d="M{x} {y + 40}V{y + 16}a16 16 0 0 1 16-16H{x + w - 16}a16 16 0 0 1 16 16V{y + 40}Z" fill="#241a15"/>'
+        f'<path d="M{x} {y + 40}V{y + 16}a16 16 0 0 1 16-16H{x + w - 16}a16 16 0 0 1 16 16V{y + 40}Z" fill="#1a1011"/>'
     )
     for i, colour in enumerate((RED, AMBER, MINT)):
         svg.add(f'<circle cx="{x + 24 + i * 20}" cy="{y + 20}" r="6" fill="{colour}" fill-opacity="0.85"/>')
@@ -173,7 +178,7 @@ def hero() -> Svg:
         f'<text x="108" y="196" font-family="{HEAD}, sans-serif" font-size="88" font-weight="700" letter-spacing="-3" '
         f'fill="{TEXT}">vox<tspan fill="{grad}">code</tspan></text>'
     )
-    svg.used.setdefault(("Space Grotesk", 700), set()).update("voxcode")
+    svg.used.setdefault(("Unbounded", 700), set()).update("voxcode")
     svg.text(112, 246, "Talk to your codebase.", HEAD, 30, 500, TEXT)
     svg.text(112, 284, "Get answers and tested patches back.", HEAD, 30, 500, MUTED)
     for i in range(32):
@@ -246,6 +251,8 @@ SECTIONS = [
     ("quick-start", "Quick start", "running in a minute"),
     ("integrations", "Use it anywhere", "editor · MCP · terminal · HTTP"),
     ("how-it-works", "How it works", "from voice to verified patch"),
+    ("crew", "Agent crew", "plan · research · write · test · review"),
+    ("explore", "See your code", "codebase map · search playground"),
     ("review", "Review before it runs", "annotate plans and patches"),
     ("learning", "It learns from you", "ranking · routing · grounding"),
     ("rust-core", "Rust core", "same results, much faster"),
@@ -293,7 +300,7 @@ def features() -> Svg:
         (
             "🦀",
             "Rust-accelerated",
-            "#fb923c",
+            "#ff5a3c",
             [
                 "Search, scanning, redaction and",
                 "voice detection in Rust: up to",
@@ -324,8 +331,44 @@ def features() -> Svg:
             ],
         ),
     ]
+    cards += [
+        (
+            "🤝",
+            "A crew of agents",
+            "#ff7b86",
+            [
+                "A planner, parallel researchers, a",
+                "writer or coder, a tester and a",
+                "reviewer. Approve the plan, watch",
+                "every step live, compare runs.",
+            ],
+        ),
+        (
+            "🗺️",
+            "See your code",
+            "#f7f4f4",
+            [
+                "An interactive call-graph map, and",
+                "a search playground that shows",
+                "keyword vs semantic vs hybrid and",
+                "why each result ranked where it did.",
+            ],
+        ),
+        (
+            "⌘",
+            "One polished app",
+            "#ff5a3c",
+            [
+                "Ask, crew, map, search and review",
+                "in one shell: command palette,",
+                "light and dark themes, works on",
+                "phones and fully offline.",
+            ],
+        ),
+    ]
     w, h, gap = 408, 232, 24
-    svg = Svg(3 * w + 2 * gap, 2 * h + gap, "VoxCode features")
+    rows = math.ceil(len(cards) / 3)
+    svg = Svg(3 * w + 2 * gap, rows * h + (rows - 1) * gap, "VoxCode features")
     for i, (icon, title, colour, lines) in enumerate(cards):
         x, y = (i % 3) * (w + gap), (i // 3) * (h + gap)
         svg.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="18" fill="{CARD}" stroke="{BORDER}"/>')
@@ -369,9 +412,9 @@ def demo() -> Svg:
 def pipeline() -> Svg:
     steps = [
         ("Speak", "Whisper + VAD, or type", AMBER),
-        ("Understand", "question or change?", "#fb923c"),
+        ("Understand", "question or change?", "#ff5a3c"),
         ("Retrieve", "hybrid search + graph", CORAL),
-        ("Generate", "any LLM, streamed", "#f472b6"),
+        ("Generate", "any LLM, streamed", "#ff9aa3"),
         ("Verify", "tests in a sandbox", MAGENTA),
         ("You decide", "accept · branch · PR", MINT),
     ]
@@ -412,7 +455,7 @@ def rust_bench() -> Svg:
     width, top, row = 960, 86, 66
     svg = Svg(width, top + row * len(data) + 44, "Rust core speed-ups over pure Python")
     svg.background(glow=(0.9, 0.1))
-    rust = svg.gradient("rust", [(0, AMBER), (1, "#f97316")])
+    rust = svg.gradient("rust", [(0, AMBER), (1, "#ff5a3c")])
     svg.text(32, 50, "Rust core vs pure Python", HEAD, 24, 700, TEXT, spacing=-0.4)
     svg.text(width - 32, 50, "lower bar = faster", BODY, 13, 400, FAINT, "end")
     bx, bw = 350, width - 350 - 170
@@ -428,7 +471,7 @@ def rust_bench() -> Svg:
             f'<rect x="{bx}" y="{y + 30}" width="{w:.1f}" height="12" rx="6" fill="{rust}"><animate attributeName="width" from="0" to="{w:.1f}" dur="1.1s" fill="freeze"/></rect>'
         )
         svg.text(round(bx + w + 10, 1), y + 41, f"{rs:,.1f} ms", MONO, 12, 400, AMBER)
-        svg.text(width - 32, y + 38, speed, HEAD, 22, 700, "#fb923c", "end")
+        svg.text(width - 32, y + 38, speed, HEAD, 22, 700, "#ff5a3c", "end")
     y = svg.h - 22
     svg.add(f'<rect x="32" y="{y - 10}" width="14" height="10" rx="3" fill="{FAINT}" fill-opacity="0.35"/>')
     svg.text(52, y, "Python", BODY, 12.5, 400, FAINT)
