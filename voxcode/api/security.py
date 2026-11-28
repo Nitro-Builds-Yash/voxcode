@@ -20,7 +20,7 @@ from urllib.parse import parse_qs
 from voxcode.config.settings import settings
 
 _PUBLIC_PATHS = ("/health", "/static/", "/favicon.ico", "/review/", "/crew/")
-_PUBLIC_EXACT = {"/", "/review", "/crew"}
+_PUBLIC_EXACT = {"/", "/review", "/crew", "/search", "/map"}
 
 
 class LocalSecurityMiddleware:

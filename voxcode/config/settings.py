@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     # ----------------------------------------------------------------- app
     APP_NAME: str = "VoxCode"
-    APP_VERSION: str = "0.9.0"
+    APP_VERSION: str = "0.10.0"
     DEBUG: bool = False
     HOST: str = "127.0.0.1"
     PORT: int = 8000
@@ -80,6 +80,7 @@ class Settings(BaseSettings):
     CREW_MAX_RESEARCHERS: int = 3
     CREW_MAX_ROUNDS: int = 2
     CREW_MAX_TOKENS: int = 200_000
+    CREW_APPROVAL_TIMEOUT: float = 1800.0  # seconds a run waits for plan approval
     # Learned ranker (voxcode train-ranker): re-scores fused candidates when a model is trained.
     LEARNED_RANKER: bool = True
     # Train it automatically after indexing (self-supervised from docstrings; < 1 s for most repos).

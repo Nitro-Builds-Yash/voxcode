@@ -2,6 +2,21 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.10.0] — One app: command palette, codebase map, search playground
+
+### Added
+- **App shell.** Every page (Ask, Crew, Search, Map, Reviews) shares one navigation rail, design system and **light/dark theme** (follows the OS until you pick one). It becomes a bottom bar on phones.
+- **Command palette** (`Ctrl/⌘ K`). Jump to any page, recent crew run or review, or type a question and send it to Ask, the crew, the search playground or the map.
+- **Codebase map** (`/map`). An interactive call graph of the indexed repository: functions and classes sized by how often they're called, clustered and coloured by module, with pan, zoom, drag and search. Click a symbol to read its code, walk its callers and callees, or send it to Ask, the crew or search.
+- **Search playground** (`/search`). One query runs through keyword (BM25), semantic and hybrid search side by side, with timings and how much the lists overlap. Each hybrid hit says why it ranked there: which lists found it and at what rank, the keyword vs semantic share of its fused score, the query terms it matched, how many places call it, and any learned-ranker move. Hover a hit to find it in the other lists.
+- **Crew: human in the loop.** Tick “Let me approve the plan first” (or send `approve_plan: true`). The crew stops after planning; you can edit, add or remove research questions, switch between answer and change, add a note, then approve or reject.
+- **Crew: run again, compare, insights.** Re-run a task with the same options, compare two runs side by side (tokens per agent, duration, cost and the results, with percentage differences), and see `/crew/insights`: outcomes, patch approval rate, average groundedness, tokens per run and where the tokens go by role.
+- API: `POST /explore/search`, `GET /explore/graph`, `GET /explore/symbol`, `POST /crews/{id}/plan`, `POST /crews/{id}/rerun`, `GET /crews/stats`.
+
+### Changed
+- The Ask page uses the shared ember design; it no longer loads web fonts from Google, so the UI works fully offline.
+- The crew page updates token totals live as each agent finishes, instead of only at the end.
+
 ## [0.9.0] — Agent crew and semantic search without a GPU
 
 ### Added

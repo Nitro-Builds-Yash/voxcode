@@ -148,3 +148,9 @@ Set `VOXCODE_NO_BROWSER=1` to print review URLs instead of opening a browser. SS
 | `CREW_MAX_RESEARCHERS` | `3` | Most researchers the crew runs in parallel. |
 | `CREW_MAX_ROUNDS` | `2` | Most coder → tester → reviewer rounds for a change. |
 | `CREW_MAX_TOKENS` | `200000` | Token budget for one crew run; agents stop when it runs out. |
+
+## v0.10.0
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `CREW_APPROVAL_TIMEOUT` | `1800` | Seconds a crew run waits for its plan to be approved before it stops. |
