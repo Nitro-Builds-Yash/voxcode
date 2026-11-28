@@ -246,6 +246,8 @@ SECTIONS = [
     ("quick-start", "Quick start", "running in a minute"),
     ("integrations", "Use it anywhere", "editor · MCP · terminal · HTTP"),
     ("how-it-works", "How it works", "from voice to verified patch"),
+    ("crew", "Agent crew", "plan · research · write · test · review"),
+    ("explore", "See your code", "codebase map · search playground"),
     ("review", "Review before it runs", "annotate plans and patches"),
     ("learning", "It learns from you", "ranking · routing · grounding"),
     ("rust-core", "Rust core", "same results, much faster"),
@@ -324,8 +326,44 @@ def features() -> Svg:
             ],
         ),
     ]
+    cards += [
+        (
+            "🤝",
+            "A crew of agents",
+            "#a78bfa",
+            [
+                "A planner, parallel researchers, a",
+                "writer or coder, a tester and a",
+                "reviewer. Approve the plan, watch",
+                "every step live, compare runs.",
+            ],
+        ),
+        (
+            "🗺️",
+            "See your code",
+            "#5eead4",
+            [
+                "An interactive call-graph map, and",
+                "a search playground that shows",
+                "keyword vs semantic vs hybrid and",
+                "why each result ranked where it did.",
+            ],
+        ),
+        (
+            "⌘",
+            "One polished app",
+            "#fb923c",
+            [
+                "Ask, crew, map, search and review",
+                "in one shell: command palette,",
+                "light and dark themes, works on",
+                "phones and fully offline.",
+            ],
+        ),
+    ]
     w, h, gap = 408, 232, 24
-    svg = Svg(3 * w + 2 * gap, 2 * h + gap, "VoxCode features")
+    rows = math.ceil(len(cards) / 3)
+    svg = Svg(3 * w + 2 * gap, rows * h + (rows - 1) * gap, "VoxCode features")
     for i, (icon, title, colour, lines) in enumerate(cards):
         x, y = (i % 3) * (w + gap), (i // 3) * (h + gap)
         svg.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="18" fill="{CARD}" stroke="{BORDER}"/>')
