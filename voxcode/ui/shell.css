@@ -1,0 +1,73 @@
+/* VoxCode app shell: design tokens (dark + light), navigation rail, command palette. */
+:root {
+  --bg0: #120d0b; --card: #1f1714; --card2: #261c17; --glass: rgba(31, 23, 20, .86); --input: #160f0c;
+  --border: #3a2a22; --border2: #4a372c; --text: #fff7ed; --muted: #d6c4b8; --faint: #9a8579;
+  --code-bg: #2a1e18; --code-fg: #fed7aa; --hdr: rgba(18, 13, 11, .86); --glow: #3a1d1f; --shadow: 0 18px 60px rgba(0, 0, 0, .45);
+  --amber: #fbbf24; --coral: #fb7185; --magenta: #e879f9; --mint: #6ee7b7; --sky: #7dd3fc; --violet: #a78bfa; --red: #f87171;
+  --ok-line: #2c6b55; --bad-line: #7c2f3a; --info-line: #29566b; --on-grad: #1a0f0c;
+  --grad: linear-gradient(90deg, var(--amber), var(--coral) 50%, var(--magenta));
+  --head: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --rail: 64px;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg0: #fbf7f3; --card: #ffffff; --card2: #f6eee8; --glass: rgba(255, 255, 255, .92); --input: #ffffff;
+  --border: #eadbd0; --border2: #dcc7b8; --text: #23170f; --muted: #5b4a3f; --faint: #8a786c;
+  --code-bg: #fbeee4; --code-fg: #9a3412; --hdr: rgba(251, 247, 243, .9); --glow: #fde2d6; --shadow: 0 18px 50px rgba(80, 40, 20, .14);
+  --amber: #b45309; --coral: #e11d48; --magenta: #a21caf; --mint: #047857; --sky: #0369a1; --violet: #6d28d9; --red: #dc2626;
+  --ok-line: #a7f3d0; --bad-line: #fecaca; --info-line: #bae6fd; --on-grad: #fff;
+  --grad: linear-gradient(90deg, #f59e0b, #f43f5e 50%, #d946ef);
+  color-scheme: light;
+}
+html { background: var(--bg0); }
+body.vx-shell { padding-left: var(--rail); min-height: 100vh; transition: background-color .2s, color .2s; }
+
+/* ---------------------------------------------------------------- rail */
+.vx-rail { position: fixed; inset: 0 auto 0 0; width: var(--rail); z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 0; background: var(--hdr); backdrop-filter: blur(12px); border-right: 1px solid var(--border); }
+.vx-logo { width: 38px; height: 38px; border-radius: 11px; background: var(--grad); display: grid; place-items: center; margin-bottom: 12px; box-shadow: 0 6px 22px rgba(251, 113, 133, .35); }
+.vx-logo svg { width: 20px; height: 20px; stroke: var(--on-grad); }
+.vx-rail a, .vx-rail button { position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--faint);
+  background: none; border: 1px solid transparent; cursor: pointer; text-decoration: none; padding: 0; transition: color .15s, background .15s; }
+.vx-rail a:hover, .vx-rail button:hover { color: var(--text); background: var(--card2); }
+.vx-rail a.on { color: var(--text); background: var(--card2); border-color: var(--border); }
+.vx-rail a.on::before { content: ''; position: absolute; left: -10px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--grad); }
+.vx-rail svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.vx-rail .tip { position: absolute; left: 54px; white-space: nowrap; font: 600 12px var(--sans); color: var(--text); background: var(--card); border: 1px solid var(--border);
+  padding: 5px 9px; border-radius: 8px; opacity: 0; pointer-events: none; transform: translateX(-4px); transition: .15s; box-shadow: var(--shadow); }
+.vx-rail a:hover .tip, .vx-rail button:hover .tip { opacity: 1; transform: none; }
+.vx-rail .grow { flex: 1; }
+.vx-kbd { font: 600 10.5px var(--mono); color: var(--faint); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; }
+
+/* ---------------------------------------------------------------- palette */
+.vx-pal-bg { position: fixed; inset: 0; z-index: 100; background: rgba(10, 6, 4, .55); backdrop-filter: blur(3px); display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; }
+.vx-pal-bg.open { display: flex; animation: vx-fade .12s ease-out; }
+.vx-pal { width: min(640px, 92vw); background: var(--card); border: 1px solid var(--border2); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+.vx-pal input { width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: 16px var(--sans); padding: 16px 18px; outline: none; }
+.vx-pal ul { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow: auto; }
+.vx-pal .grp { font: 700 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); padding: 10px 12px 4px; }
+.vx-pal li.it { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; cursor: pointer; color: var(--muted); font-size: 14px; }
+.vx-pal li.it .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--card2); display: grid; place-items: center; flex: none; }
+.vx-pal li.it .ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vx-pal li.it .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vx-pal li.it .h { font: 11px var(--mono); color: var(--faint); }
+.vx-pal li.it.sel { background: var(--card2); color: var(--text); }
+.vx-pal li.it.sel .ic { background: var(--grad); color: var(--on-grad); }
+.vx-pal .foot { display: flex; gap: 14px; padding: 9px 14px; border-top: 1px solid var(--border); font: 11.5px var(--sans); color: var(--faint); }
+@keyframes vx-fade { from { opacity: 0; } }
+
+/* ---------------------------------------------------------------- shared components */
+.vx-toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 120; background: var(--card); color: var(--text); border: 1px solid var(--border2);
+  padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow); display: none; font: 14px var(--sans); }
+.vx-skel { background: linear-gradient(90deg, var(--card2), var(--border), var(--card2)); background-size: 200% 100%; animation: vx-shim 1.2s infinite; border-radius: 8px; }
+@keyframes vx-shim { to { background-position: -200% 0; } }
+
+@media (max-width: 760px) {
+  body.vx-shell { padding-left: 0; padding-bottom: 60px; }
+  .vx-rail { inset: auto 0 0 0; width: auto; height: 58px; flex-direction: row; justify-content: space-around; padding: 0 6px; border-right: 0; border-top: 1px solid var(--border); }
+  .vx-rail .vx-logo, .vx-rail .grow, .vx-rail .tip, .vx-rail .vx-hide-sm { display: none; }
+  .vx-rail a.on::before { left: 10px; right: 10px; top: auto; bottom: -7px; width: auto; height: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -19,6 +19,7 @@
   <a href="#integrations"><b>Integrations</b></a> &nbsp;•&nbsp;
   <a href="#how-it-works"><b>How it works</b></a> &nbsp;•&nbsp;
   <a href="#crew"><b>Agent crew</b></a> &nbsp;•&nbsp;
+  <a href="#explore"><b>Map & search</b></a> &nbsp;•&nbsp;
   <a href="#review"><b>Review</b></a> &nbsp;•&nbsp;
   <a href="#learning"><b>Learning</b></a> &nbsp;•&nbsp;
   <a href="#rust-core"><b>Rust core</b></a> &nbsp;•&nbsp;
@@ -165,13 +166,32 @@ flowchart LR
 - **Parallel research.** The planner breaks the task into questions; researchers answer them at the same time with search, file and call-graph tools.
 - **Checked output.** Answers are re-written if under 75% grounded in the code that was read. Patches go through the tests and a reviewer's rubric, and come back to the coder with the issues for up to two rounds.
 - **Fully observable.** Every agent's tokens, tool calls and cost are metered under one budget, streamed live and saved for replay.
+- **You stay in charge.** Optionally pause after planning to edit the research questions, flip answer ↔ change, add a note, or reject. Re-run any task, compare two runs side by side, and track outcomes and spend on the insights page.
 
 <p align="center"><img src="docs/assets/crew-patch.png" alt="Crew page: a patch approved by the reviewer, a timeline of six agents, and each agent's tool calls" width="100%"></p>
+
+<table><tr>
+<td width="50%"><img src="docs/assets/crew-approve.png" alt="Approving and editing the crew's plan before it runs"><p align="center"><sub>Approve or edit the plan before the crew starts</sub></p></td>
+<td width="50%"><img src="docs/assets/crew-insights.png" alt="Crew insights: outcomes, tokens per run and per role"><p align="center"><sub>Insights: outcomes, approval rate, where the tokens go</sub></p></td>
+</tr></table>
 
 ```bash
 voxcode crew "how does the review store wait for a decision?" --repo .
 voxcode crew "add input validation to the /index route" --mode change --tests
 ```
+
+<a id="explore"></a>
+## 🗺️ Codebase map and search playground
+
+Every page shares one app shell with a light/dark theme and a **command palette** (`Ctrl/⌘ K`). Type a question and send it to Ask, the crew, search or the map.
+
+**Codebase map** (`/map`). The call graph of your repository, laid out live in the browser with no external libraries. Symbols are sized by how many places call them and clustered by module. Click one to read its code, walk its callers and callees, or hand it to the crew.
+
+<p align="center"><img src="docs/assets/codebase-map.png" alt="Codebase map: an interactive call graph clustered by module" width="100%"></p>
+
+**Search playground** (`/search`). See keyword, semantic and hybrid results side by side, and *why* each hybrid result ranked where it did: which retrievers found it, each one's share of the fused score, the terms it matched, and how often it's called.
+
+<p align="center"><img src="docs/assets/search-playground.png" alt="Search playground: BM25, semantic and hybrid results with ranking explanations" width="100%"></p>
 
 <a id="review"></a>
 <p align="center"><img src="docs/assets/section-review.svg" alt="Review before it runs" width="100%"></p>

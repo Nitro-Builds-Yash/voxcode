@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoxCode · Codebase map</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/shell.css">
+<script src="/static/shell.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg0); color: var(--text); font: 14px/1.5 var(--sans); overflow: hidden; }
+  .app { position: relative; height: 100vh; display: grid; grid-template-columns: 1fr 400px; }
+  .stage { position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas.drag { cursor: grabbing; }
+  .bar { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; z-index: 2; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .bar h1 { font: 700 19px var(--head); letter-spacing: -.5px; margin: 0 8px 0 0; background: var(--glass); padding: 7px 12px; border-radius: 12px; border: 1px solid var(--border); }
+  .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  input, select { background: var(--glass); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font: 13.5px var(--sans); backdrop-filter: blur(8px); }
+  input:focus, select:focus { outline: 2px solid var(--amber); outline-offset: -1px; }
+  #repo { width: 190px; } #find { width: 200px; }
+  .btn { font: 600 13px var(--sans); color: var(--text); background: var(--glass); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; backdrop-filter: blur(8px); }
+  .btn:hover { border-color: var(--border2); }
+  .btn.primary { background: var(--grad); color: var(--on-grad); border: 0; }
+  label.ck { font-size: 12.5px; color: var(--muted); background: var(--glass); border: 1px solid var(--border); padding: 7px 10px; border-radius: 10px; display: flex; gap: 6px; align-items: center; }
+  .legend { position: absolute; left: 14px; bottom: 14px; z-index: 2; background: var(--glass); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; max-width: 300px; max-height: 30vh; overflow: auto; backdrop-filter: blur(8px); }
+  .legend h3, aside h3 { font: 700 10.5px var(--mono); letter-spacing: 1.3px; text-transform: uppercase; color: var(--faint); margin: 0 0 6px; }
+  .legend button { display: flex; align-items: center; gap: 7px; background: none; border: 0; color: var(--muted); font: 12.5px var(--mono); cursor: pointer; padding: 2px 0; width: 100%; text-align: left; }
+  .legend button.off { opacity: .35; text-decoration: line-through; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .meta { position: absolute; right: 14px; bottom: 14px; z-index: 2; font: 11.5px var(--mono); color: var(--faint); background: var(--glass); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
+  .tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); border: 1px solid var(--border2); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; box-shadow: var(--shadow); display: none; max-width: 340px; }
+  .tip b { font: 600 13px var(--mono); } .tip div { color: var(--faint); font: 11.5px var(--mono); }
+  aside { border-left: 1px solid var(--border); background: var(--card); overflow: auto; padding: 18px; }
+  aside .ph { color: var(--faint); text-align: center; margin-top: 30vh; }
+  aside .ph b { display: block; font: 700 18px var(--head); color: var(--text); margin-bottom: 6px; }
+  aside h2 { font: 700 17px var(--mono); margin: 0 0 4px; word-break: break-all; }
+  aside .loc { font: 12px var(--mono); color: var(--faint); margin-bottom: 10px; }
+  aside .ctx { color: var(--muted); font-size: 13.5px; margin-bottom: 12px; font-style: italic; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { font: 700 11px var(--mono); padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
+  .acts { display: flex; gap: 8px; margin-bottom: 16px; } .acts a { flex: 1; text-align: center; text-decoration: none; }
+  pre { background: var(--input); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: 12px/1.55 var(--mono); overflow: auto; max-height: 340px; margin: 0 0 16px; }
+  .refs a { display: block; padding: 6px 8px; border-radius: 8px; color: var(--muted); text-decoration: none; font: 12.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .refs a:hover { background: var(--card2); color: var(--text); }
+  .refs a span { color: var(--faint); font-size: 11px; }
+  .refs { margin-bottom: 16px; }
+  .center { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); text-align: center; z-index: 1; pointer-events: none; }
+  .center b { display: block; font: 700 22px var(--head); color: var(--text); margin-bottom: 6px; }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; grid-template-rows: 1fr 40vh; height: calc(100vh - 60px); } aside { border-left: 0; border-top: 1px solid var(--border); } aside .ph { margin-top: 20px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="bar">
+      <h1>Codebase <span class="grad">map</span></h1>
+      <input id="repo" placeholder="/path/to/repo" aria-label="Repository path">
+      <select id="size" aria-label="Symbols"><option value="120">120 symbols</option><option value="250" selected>250 symbols</option><option value="500">500 symbols</option><option value="1000">1000 symbols</option></select>
+      <label class="ck"><input type="checkbox" id="tests"> tests</label>
+      <button class="btn primary" id="load">Load</button>
+      <input id="find" placeholder="Find a symbol…  ( / )" aria-label="Find a symbol" autocomplete="off">
+      <button class="btn" id="fit" title="Fit to screen (F)">Fit</button>
+    </div>
+    <canvas id="c" aria-label="Call graph"></canvas>
+    <div class="center" id="center"><div><b>See how your code connects</b>Every function, method and class, sized by how often it is called<br>and linked to what it calls. Enter a repository and press Load.</div></div>
+    <div class="legend" id="legend" style="display:none"></div>
+    <div class="meta" id="meta" style="display:none"></div>
+    <div class="tip" id="tip"></div>
+  </div>
+  <aside id="side"><div class="ph"><b>Pick a symbol</b>Click a node to read its code, follow its callers and callees, or ask about it.</div></aside>
+</div>
+<script>
+'use strict';
+const { api, esc, toast } = window.vox;
+const $ = (s) => document.querySelector(s);
+const canvas = $('#c'), ctx = canvas.getContext('2d');
+const PALETTE = ['#fbbf24', '#fb7185', '#7dd3fc', '#6ee7b7', '#e879f9', '#a78bfa', '#fb923c', '#5eead4', '#f472b6', '#93c5fd', '#bef264', '#fca5a5'];
+let G = null, nodes = [], edges = [], byId = {}, hidden = new Set(), selected = null, hover = null, match = new Set();
+let anchors = {}, labelled = new Set(), fitted = false;
+let view = { x: 0, y: 0, k: 1 }, alpha = 0, dragging = null, panning = null, dpr = 1;
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const r = canvas.getBoundingClientRect();
+  canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+  draw();
+}
+window.addEventListener('resize', resize);
+document.addEventListener('vx-theme', () => draw());
+
+async function load() {
+  const repo = $('#repo').value.trim();
+  if (!repo) { toast('Enter a repository path'); return; }
+  window.vox.setRepo(repo);
+  $('#center').innerHTML = '<div><b>Building the map…</b>Indexing on first use can take a few seconds.</div>'; $('#center').style.display = '';
+  try {
+    G = await api(`/explore/graph?repository_path=${encodeURIComponent(repo)}&max_nodes=${$('#size').value}&include_tests=${$('#tests').checked}`);
+  } catch (e) { $('#center').innerHTML = `<div><b>Could not load the map</b>${esc(e.message)}</div>`; return; }
+  if (!G.nodes.length) { $('#center').innerHTML = '<div><b>No functions or classes found</b>Is this repository indexed?</div>'; return; }
+  $('#center').style.display = 'none';
+  const color = Object.fromEntries(G.modules.map((m, i) => [m, PALETTE[i % PALETTE.length]]));
+  // Seed modules on a circle so clusters start apart.
+  const angle = Object.fromEntries(G.modules.map((m, i) => [m, (2 * Math.PI * i) / G.modules.length]));
+  const R = 140 + 34 * G.modules.length;
+  anchors = Object.fromEntries(G.modules.map((m) => [m, { x: Math.cos(angle[m]) * R, y: Math.sin(angle[m]) * R }]));
+  nodes = G.nodes.map((n) => {
+    const a = anchors[n.module];
+    return { ...n, x: a.x + (Math.random() - 0.5) * 80, y: a.y + (Math.random() - 0.5) * 80, vx: 0, vy: 0, r: 4 + Math.sqrt(n.callers) * 3.2, color: color[n.module] };
+  });
+  labelled = new Set([...nodes].sort((a, b) => b.callers - a.callers).slice(0, 14).map((n) => n.id));
+  byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  edges = G.edges.map((e) => ({ s: byId[e.source], t: byId[e.target] })).filter((e) => e.s && e.t);
+  hidden = new Set(); selected = null;
+  $('#legend').style.display = ''; $('#meta').style.display = '';
+  $('#legend').innerHTML = '<h3>Modules</h3>' + G.modules.map((m) => `<button data-m="${esc(m)}"><i style="background:${color[m]}"></i>${esc(m)} <span style="margin-left:auto;color:var(--faint)">${nodes.filter((n) => n.module === m).length}</span></button>`).join('');
+  $('#legend').querySelectorAll('button').forEach((b) => (b.onclick = () => { const m = b.dataset.m; hidden.has(m) ? hidden.delete(m) : hidden.add(m); b.classList.toggle('off'); draw(); }));
+  $('#meta').textContent = `${nodes.length} of ${G.total_definitions} symbols · ${edges.length} calls · ${G.precise ? 'precise call graph' : 'name-matched calls'}${G.pending ? ' (precise graph building…)' : ''}`;
+  view = { x: 0, y: 0, k: 1 };
+  alpha = 1; fitted = false; tick();
+  const q = new URLSearchParams(location.search).get('q'); if (q) { $('#find').value = q; find(q, true); }
+}
+
+// ---------------------------------------------------------------- simulation
+function step() {
+  const n = nodes.length;
+  for (let i = 0; i < n; i++) {
+    const a = nodes[i];
+    for (let j = i + 1; j < n; j++) {
+      const b = nodes[j]; let dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy || 0.01;
+      if (d2 > 160000) continue;
+      const f = (900 * alpha) / d2, d = Math.sqrt(d2); dx /= d; dy /= d;
+      a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+    }
+  }
+  for (const e of edges) {
+    let dx = e.t.x - e.s.x, dy = e.t.y - e.s.y; const d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const f = (d - 60) * (e.s.module === e.t.module ? 0.014 : 0.0025) * alpha;
+    dx /= d; dy /= d; e.s.vx += dx * f; e.s.vy += dy * f; e.t.vx -= dx * f; e.t.vy -= dy * f;
+  }
+  for (const a of nodes) {
+    const m = anchors[a.module];
+    a.vx += (m.x - a.x) * 0.014 * alpha; a.vy += (m.y - a.y) * 0.014 * alpha;
+    a.vx -= a.x * 0.0012 * alpha; a.vy -= a.y * 0.0012 * alpha;
+    if (a === dragging) { a.vx = a.vy = 0; continue; }
+    a.vx *= 0.82; a.vy *= 0.82; a.x += a.vx; a.y += a.vy;
+  }
+  alpha *= 0.985;
+}
+function tick() {
+  if (alpha < 0.02 && !dragging) { if (!fitted) { fitted = true; fit(); } draw(); return; }
+  step(); if (!fitted && !selected) fit(); draw(); requestAnimationFrame(tick);
+}
+function reheat(v = 0.4) { const was = alpha; alpha = Math.max(alpha, v); if (was < 0.02) tick(); }
+
+// ---------------------------------------------------------------- drawing
+function neighbors(n) { const s = new Set([n.id]); for (const e of edges) { if (e.s === n) s.add(e.t.id); if (e.t === n) s.add(e.s.id); } return s; }
+function draw() {
+  if (!nodes.length) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+  const W = canvas.width, H = canvas.height, light = window.vox.theme() === 'light';
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.setTransform(dpr * view.k, 0, 0, dpr * view.k, W / 2 + view.x * dpr, H / 2 + view.y * dpr);
+  const focus = selected ? neighbors(selected) : hover ? neighbors(hover) : null;
+  const visible = (n) => !hidden.has(n.module);
+  for (const e of edges) {
+    if (!visible(e.s) || !visible(e.t)) continue;
+    const on = focus && focus.has(e.s.id) && focus.has(e.t.id) && (e.s === (selected || hover) || e.t === (selected || hover));
+    ctx.strokeStyle = on ? e.s.color : light ? 'rgba(60,40,30,.12)' : 'rgba(255,235,220,.09)';
+    ctx.lineWidth = (on ? 1.8 : 0.8) / Math.sqrt(view.k);
+    ctx.beginPath(); ctx.moveTo(e.s.x, e.s.y); ctx.lineTo(e.t.x, e.t.y); ctx.stroke();
+    if (on) { // arrowhead at the callee
+      const a = Math.atan2(e.t.y - e.s.y, e.t.x - e.s.x), x = e.t.x - Math.cos(a) * (e.t.r + 2), y = e.t.y - Math.sin(a) * (e.t.r + 2), s = 6 / Math.sqrt(view.k);
+      ctx.fillStyle = e.s.color; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * Math.cos(a - 0.45), y - s * Math.sin(a - 0.45)); ctx.lineTo(x - s * Math.cos(a + 0.45), y - s * Math.sin(a + 0.45)); ctx.fill();
+    }
+  }
+  const text = css('--text'), placed = [];
+  const free = (x, y, w) => { const h = 14 / view.k; for (const b of placed) if (x < b.x + b.w && x + w > b.x && y - h < b.y && y > b.y - h) return false; placed.push({ x, y, w }); return true; };
+  const order = [...nodes].sort((a, b) => (b === selected) - (a === selected) || (b === hover) - (a === hover) || b.callers - a.callers);
+  const labels = [];
+  for (const n of order) {
+    if (!visible(n)) continue;
+    const dim = (focus && !focus.has(n.id)) || (match.size && !match.has(n.id));
+    ctx.globalAlpha = dim ? 0.16 : 1;
+    ctx.fillStyle = n.color; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.fill();
+    if (n.type === 'class') { ctx.strokeStyle = n.color; ctx.lineWidth = 1.5 / view.k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3, 0, 7); ctx.stroke(); }
+    if (n === selected || match.has(n.id)) { ctx.strokeStyle = text; ctx.lineWidth = 2 / view.k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2.5, 0, 7); ctx.stroke(); }
+    const label = n === selected || n === hover || match.has(n.id) || (focus && focus.has(n.id)) || (!focus && labelled.has(n.id)) || n.r * view.k > 13;
+    if (label && !dim) labels.push(n);
+  }
+  ctx.globalAlpha = 1;
+  for (const n of labels) {
+    const name = n.name.split('.').slice(-2).join('.'), x = n.x + n.r + 4 / view.k, y = n.y + 4 / view.k;
+    ctx.font = `${n === selected ? 700 : 500} ${12 / view.k}px ui-monospace, monospace`;
+    const w = ctx.measureText(name).width;
+    if (n !== selected && n !== hover && !free(x, y, w)) continue;
+    ctx.lineWidth = 3 / view.k; ctx.strokeStyle = css('--bg0'); ctx.strokeText(name, x, y);
+    ctx.fillStyle = text; ctx.fillText(name, x, y);
+  }
+}
+
+// ---------------------------------------------------------------- interaction
+function toWorld(px, py) { const r = canvas.getBoundingClientRect(); return { x: (px - r.left - r.width / 2 - view.x) / view.k, y: (py - r.top - r.height / 2 - view.y) / view.k }; }
+function pick(px, py) {
+  const p = toWorld(px, py); let best = null, bd = Infinity;
+  for (const n of nodes) { if (hidden.has(n.module)) continue; const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < n.r + 5 / view.k && d < bd) { best = n; bd = d; } }
+  return best;
+}
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId); downAt = { x: e.clientX, y: e.clientY }; fitted = true;
+  const n = pick(e.clientX, e.clientY);
+  if (n) { dragging = n; reheat(0.25); } else panning = { x: e.clientX - view.x, y: e.clientY - view.y };
+  canvas.classList.add('drag');
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (dragging) { const p = toWorld(e.clientX, e.clientY); dragging.x = p.x; dragging.y = p.y; draw(); return; }
+  if (panning) { view.x = e.clientX - panning.x; view.y = e.clientY - panning.y; draw(); return; }
+  const n = pick(e.clientX, e.clientY), tip = $('#tip');
+  if (n !== hover) { hover = n; draw(); }
+  if (n) {
+    const r = $('#stage').getBoundingClientRect();
+    tip.style.display = 'block'; tip.style.left = `${e.clientX - r.left + 14}px`; tip.style.top = `${e.clientY - r.top + 14}px`;
+    tip.innerHTML = `<b>${esc(n.name)}</b><div>${esc(n.file_path)}:${n.start_line} · ${n.type}</div><div>${n.callers} callers · ${n.callees} callees · ${n.lines} lines</div>`;
+  } else tip.style.display = 'none';
+});
+canvas.addEventListener('pointerup', (e) => {
+  const moved = downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4;
+  if (!moved) { const n = pick(e.clientX, e.clientY); select(n); }
+  dragging = null; panning = null; canvas.classList.remove('drag');
+});
+canvas.addEventListener('pointerleave', () => { hover = null; $('#tip').style.display = 'none'; draw(); });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault(); fitted = true;
+  const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left - r.width / 2, my = e.clientY - r.top - r.height / 2;
+  const k = Math.min(6, Math.max(0.15, view.k * Math.exp(-e.deltaY * 0.0015)));
+  view.x = mx - ((mx - view.x) * k) / view.k; view.y = my - ((my - view.y) * k) / view.k; view.k = k; draw();
+}, { passive: false });
+
+function fit() {
+  const vis = nodes.filter((n) => !hidden.has(n.module)); if (!vis.length) return;
+  const r = canvas.getBoundingClientRect();
+  const q = (arr, p) => { const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
+  const xs = vis.map((n) => n.x), ys = vis.map((n) => n.y);
+  const x0 = q(xs, 0.005), x1 = q(xs, 0.995), y0 = q(ys, 0.005), y1 = q(ys, 0.995);
+  const w = x1 - x0 + 160, h = y1 - y0 + 220;
+  view.k = Math.min(3, Math.max(0.15, Math.min(r.width / w, r.height / h)));
+  view.x = -((x0 + x1) / 2) * view.k; view.y = -((y0 + y1) / 2) * view.k + 20; draw();
+}
+function centerOn(n) { const k = Math.max(view.k, 1.4); view.k = k; view.x = -n.x * k; view.y = -n.y * k; draw(); }
+
+async function select(n, center = false) {
+  selected = n; draw();
+  const side = $('#side');
+  if (!n) { side.innerHTML = '<div class="ph"><b>Pick a symbol</b>Click a node to read its code, follow its callers and callees, or ask about it.</div>'; return; }
+  if (center) centerOn(n);
+  side.innerHTML = `<h2>${esc(n.name)}</h2><div class="loc">${esc(n.file_path)}:${n.start_line}–${n.end_line}</div><div class="vx-skel" style="height:220px"></div>`;
+  try {
+    const s = await api(`/explore/symbol?repository_path=${encodeURIComponent($('#repo').value.trim())}&chunk_id=${encodeURIComponent(n.id)}`);
+    if (selected !== n) return;
+    const ref = (r) => `<a href="#" data-id="${esc(r.id)}">${esc(r.name)} <span>${esc(r.file_path)}:${r.line}</span></a>`;
+    const q = encodeURIComponent(`Explain ${s.name.split(' (part')[0]} in ${s.file_path}`);
+    side.innerHTML = `<h2>${esc(s.name)}</h2><div class="loc">${esc(s.file_path)}:${s.start_line}–${s.end_line}</div>
+      ${s.context ? `<div class="ctx">${esc(s.context)}</div>` : ''}
+      <div class="chips"><span class="chip" style="color:${n.color};border-color:${n.color}">${esc(n.module)}</span><span class="chip">${esc(s.type)}</span><span class="chip">${s.callers.length} callers</span><span class="chip">${s.callees.length} callees</span></div>
+      <div class="acts"><a class="btn primary" href="/?q=${q}">Ask about it</a><a class="btn" href="/crew?task=${q}">Run the crew</a><a class="btn" href="/search?q=${encodeURIComponent(s.name.split(' (part')[0])}">Search</a></div>
+      <pre>${esc(s.content)}</pre>
+      <h3>Called by</h3><div class="refs">${s.callers.map(ref).join('') || '<span style="color:var(--faint)">Nothing in the index calls it.</span>'}</div>
+      <h3>Calls</h3><div class="refs">${s.callees.map(ref).join('') || '<span style="color:var(--faint)">No calls into the indexed code.</span>'}</div>`;
+    side.querySelectorAll('.refs a').forEach((a) => (a.onclick = (e) => {
+      e.preventDefault(); const t = byId[a.dataset.id];
+      if (t) select(t, true); else toast('That symbol is outside the current map; load more symbols to see it.');
+    }));
+  } catch (e) { side.innerHTML += `<div style="color:var(--red)">${esc(e.message)}</div>`; }
+}
+
+function find(q, jump = false) {
+  q = q.trim().toLowerCase();
+  match = new Set(q ? nodes.filter((n) => n.name.toLowerCase().includes(q) || n.file_path.toLowerCase().includes(q)).map((n) => n.id) : []);
+  draw();
+  if (jump && q && !match.size) toast(`“${q}” isn't among the ${nodes.length} best-connected symbols. Load more symbols to find it.`, 4500);
+  if (jump && match.size) { const best = nodes.filter((n) => match.has(n.id)).sort((a, b) => b.callers - a.callers)[0]; select(best, true); }
+}
+$('#find').addEventListener('input', (e) => find(e.target.value));
+$('#find').addEventListener('keydown', (e) => { if (e.key === 'Enter') find(e.target.value, true); if (e.key === 'Escape') { e.target.value = ''; find(''); e.target.blur(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === '/') { e.preventDefault(); $('#find').focus(); }
+  if (e.key === 'f' || e.key === 'F') fit();
+  if (e.key === 'Escape') select(null);
+});
+$('#load').onclick = load; $('#fit').onclick = fit;
+$('#repo').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
+$('#repo').value = window.vox.repo();
+resize();
+if ($('#repo').value) load();
+</script>
+</body>
+</html>

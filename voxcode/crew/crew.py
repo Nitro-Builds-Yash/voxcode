@@ -119,6 +119,35 @@ class Crew:
         )
         return result
 
+    def review_plan(self, plan: dict[str, Any]) -> dict[str, Any] | None:
+        """Human in the loop: wait for the plan to be approved (optionally edited) or rejected."""
+        self.trace.emit("you", "start", "Waiting for you to approve the plan", plan=plan)
+        decision = self.trace.await_decision(plan, settings.CREW_APPROVAL_TIMEOUT)
+        if decision is None:
+            self.trace.emit("you", "error", "No decision in time; the run was stopped")
+            self.trace.finish("cancelled", error="Plan approval timed out", plan=plan)
+            return None
+        if not decision.get("approved"):
+            note = str(decision.get("note") or "").strip()
+            self.trace.emit("you", "result", f"Rejected the plan{': ' + note if note else ''}")
+            self.trace.finish("cancelled", error="Plan rejected", plan=plan)
+            return None
+        research = [str(q).strip() for q in decision.get("research") or [] if str(q).strip()]
+        edited = bool(research) and research != plan["research"]
+        plan = {**plan, "research": research[: settings.CREW_MAX_RESEARCHERS] or plan["research"]}
+        if decision.get("needs_change") is not None and self.trace.mode == "auto":
+            plan["needs_change"] = bool(decision["needs_change"])
+        note = str(decision.get("note") or "").strip()
+        if note:
+            plan["goal"] = f"{plan['goal']} (note from the user: {note})"
+        self.trace.emit(
+            "you",
+            "result",
+            "Approved the plan" + (" with edits" if edited or note else ""),
+            research=plan["research"],
+        )
+        return plan
+
     def research(self, questions: list[str]) -> list[dict]:
         def investigate(index: int, question: str) -> dict:
             agent = f"researcher-{index + 1}"
@@ -281,6 +310,11 @@ class Crew:
     def run(self) -> dict:
         try:
             plan = self.plan()
+            if self.trace.approve_plan:
+                approved = self.review_plan(plan)
+                if approved is None:
+                    return self.trace.result
+                plan = approved
             findings = [] if self._over_budget() else self.research(plan["research"])
             if plan["needs_change"]:
                 result = self.change(plan, findings)

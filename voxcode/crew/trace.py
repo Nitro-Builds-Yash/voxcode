@@ -35,10 +35,21 @@ class AgentStats:
 
 
 class Trace:
-    def __init__(self, task: str, repository_path: str, mode: str, trace_id: str | None = None):
+    def __init__(
+        self,
+        task: str,
+        repository_path: str,
+        mode: str,
+        trace_id: str | None = None,
+        run_tests: bool = True,
+        approve_plan: bool = False,
+    ):
         self.id = trace_id or uuid.uuid4().hex[:12]
         self.task, self.repository_path, self.mode = task, repository_path, mode
+        self.run_tests, self.approve_plan = run_tests, approve_plan
         self.status = "running"
+        self.awaiting: dict | None = None  # the plan waiting for a human decision
+        self._decision: dict | None = None
         self.created = time.time()
         self.events: list[Event] = []
         self.agents: dict[str, AgentStats] = {}
@@ -84,6 +95,29 @@ class Trace:
             self.result.update(result)
             self._lock.notify_all()
 
+    def await_decision(self, plan: dict, timeout: float) -> dict | None:
+        """Block the crew until someone approves, edits or rejects `plan` (None on timeout)."""
+        with self._lock:
+            self.awaiting, self._decision = plan, None
+            self._lock.notify_all()
+            deadline = time.monotonic() + timeout
+            while self._decision is None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                self._lock.wait(remaining)
+            self.awaiting = None
+            return self._decision
+
+    def decide(self, decision: dict) -> bool:
+        """Deliver a decision to a waiting crew; False if nothing is waiting."""
+        with self._lock:
+            if self.awaiting is None or self._decision is not None:
+                return False
+            self._decision = decision
+            self._lock.notify_all()
+            return True
+
     def events_after(self, seq: int, timeout: float) -> list[Event]:
         """Events with seq > `seq`, waiting up to `timeout` for new ones while running."""
         deadline = time.monotonic() + timeout
@@ -102,6 +136,9 @@ class Trace:
                 "task": self.task,
                 "repository_path": self.repository_path,
                 "mode": self.mode,
+                "run_tests": self.run_tests,
+                "approve_plan": self.approve_plan,
+                "awaiting_approval": self.awaiting,
                 "status": self.status,
                 "created": self.created,
                 "duration": round((self.events[-1].t if self.events else 0.0), 2),

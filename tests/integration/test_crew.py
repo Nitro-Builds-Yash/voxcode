@@ -109,3 +109,69 @@ def test_token_budget_stops_the_run(client, sample_repo, monkeypatch):
     run = _run(client, "how does logout work", sample_repo)
     assert any("Token budget" in e["text"] for e in run["events"])
     assert run["status"] == "done" and "researcher-1" not in run["agents"]
+
+
+def test_plan_approval_with_edits(client, sample_repo):
+    import time
+
+    from voxcode.api.routes.crew import start_run
+    from voxcode.core.repository import resolve_repository_path
+    from voxcode.crew.trace import trace_store
+
+    trace = start_run(
+        "how does logout work", resolve_repository_path(str(sample_repo)), approve_plan=True, background=True
+    )
+    for _ in range(200):
+        if trace.awaiting is not None:
+            break
+        time.sleep(0.02)
+    assert client.get(f"/crews/{trace.id}").json()["awaiting_approval"]["research"]
+    assert (
+        client.post(
+            f"/crews/{trace.id}/plan",
+            json={"approved": True, "research": ["Only this question?"], "note": "be brief"},
+        ).status_code
+        == 200
+    )
+    for _ in range(300):
+        if trace.status != "running":
+            break
+        time.sleep(0.02)
+    run = trace_store.get(trace.id)
+    assert run["status"] == "done"
+    assert run["result"]["plan"]["research"] == ["Only this question?"]
+    assert "researcher-2" not in run["agents"]
+    assert any(e["agent"] == "you" and "with edits" in e["text"] for e in run["events"])
+    assert client.post(f"/crews/{trace.id}/plan", json={"approved": True}).status_code == 409  # not waiting
+
+
+def test_plan_rejection_cancels(client, sample_repo):
+    import time
+
+    from voxcode.api.routes.crew import start_run
+    from voxcode.core.repository import resolve_repository_path
+
+    trace = start_run("how does logout work", resolve_repository_path(str(sample_repo)), approve_plan=True)
+    for _ in range(200):
+        if trace.awaiting is not None:
+            break
+        time.sleep(0.02)
+    client.post(f"/crews/{trace.id}/plan", json={"approved": False, "note": "wrong focus"})
+    for _ in range(200):
+        if trace.status != "running":
+            break
+        time.sleep(0.02)
+    assert trace.status == "cancelled" and "researcher-1" not in trace.agents
+
+
+def test_rerun_and_stats(client, sample_repo):
+    first = _run(client, "how does logout work", sample_repo, mode="answer")
+    again = client.post(f"/crews/{first['id']}/rerun").json()
+    client.get(f"/crews/{again['id']}/events")  # wait for the end
+    rerun = client.get(f"/crews/{again['id']}").json()
+    assert rerun["task"] == first["task"] and rerun["mode"] == "answer" and rerun["status"] == "done"
+    stats = client.get("/crews/stats").json()
+    assert stats["runs"] == 2 and stats["outcomes"] == {"done": 2}
+    assert stats["roles"]["researcher"]["tool_calls"] >= 2 and stats["total_tokens"] > 0
+    assert stats["series"][0]["groundedness"] == 1.0 and stats["series"][0]["kind"] == "answer"
+    assert client.get("/crew/insights").status_code == 200 and client.get("/crew/compare").status_code == 200

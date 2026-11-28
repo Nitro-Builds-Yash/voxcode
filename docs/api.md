@@ -89,3 +89,24 @@ Plan and patch review endpoints (`/reviews…`) are documented in [review.md](re
 | `POST` | `/crews/{id}/apply` | Apply the run's patch to the working tree and re-index. `409` if there's no patch or it no longer applies. |
 
 The page at `/crew` (and `/crew/{id}` for one run) shows runs live.
+
+## v0.10 additions
+
+### Explore
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/explore/search` | Body: `repository_path`, `query`, `top_k` (1–30). Returns the `bm25`, `semantic` and `hybrid` lists, `overlap` counts, `timings_ms`, and for each hybrid hit its `bm25_rank`, `semantic_rank`, `rrf_rank`, the RRF contribution of each list, `matched_terms` and plain-language `reasons`. |
+| `GET` | `/explore/graph?repository_path=&max_nodes=250&include_tests=false` | Functions, methods and classes (the best-connected `max_nodes`) with call `edges`, `modules`, and whether the graph is `precise` (Jedi / rust-analyzer) or name-matched. |
+| `GET` | `/explore/symbol?repository_path=&chunk_id=` | One symbol's code, LLM context sentence, callers and callees. |
+
+### Crew
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/crews` | New optional field `approve_plan`: pause after planning. While paused, `GET /crews/{id}` returns the plan in `awaiting_approval`. |
+| `POST` | `/crews/{id}/plan` | Body: `approved`, optional `research` (edited questions), `needs_change`, `note`. `409` if the run isn't waiting. Rejecting ends the run as `cancelled`. |
+| `POST` | `/crews/{id}/rerun` | New run with the same task, repository and options. |
+| `GET` | `/crews/stats` | Outcomes, total tokens and cost, average duration, tokens/cost/calls/tool calls per role, and a per-run series. |
+
+Pages: `/search`, `/map`, `/crew/insights`, `/crew/compare?a=&b=`.
