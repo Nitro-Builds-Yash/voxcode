@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Nitro-Builds-Yash/voxcode/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white&labelColor=1a1310"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-fbbf24?style=for-the-badge&logo=python&logoColor=fbbf24&labelColor=1a1310">
-  <img alt="Rust core" src="https://img.shields.io/badge/core-rust-fb923c?style=for-the-badge&logo=rust&logoColor=fb923c&labelColor=1a1310">
-  <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-fb7185?style=for-the-badge&labelColor=1a1310">
-  <a href="https://github.com/Nitro-Builds-Yash/voxcode/pkgs/container/voxcode"><img alt="Docker image" src="https://img.shields.io/badge/ghcr.io-voxcode-7dd3fc?style=for-the-badge&logo=docker&logoColor=7dd3fc&labelColor=1a1310"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-e879f9?style=for-the-badge&labelColor=1a1310"></a>
+  <a href="https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Nitro-Builds-Yash/voxcode/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white&labelColor=111010"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-ff2e43?style=for-the-badge&logo=python&logoColor=ff2e43&labelColor=111010">
+  <img alt="Rust core" src="https://img.shields.io/badge/core-rust-ff5a3c?style=for-the-badge&logo=rust&logoColor=ff5a3c&labelColor=111010">
+  <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-ff7b86?style=for-the-badge&labelColor=111010">
+  <a href="https://github.com/Nitro-Builds-Yash/voxcode/pkgs/container/voxcode"><img alt="Docker image" src="https://img.shields.io/badge/ghcr.io-voxcode-f7f4f4?style=for-the-badge&logo=docker&logoColor=f7f4f4&labelColor=111010"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b3001e?style=for-the-badge&labelColor=111010"></a>
 </p>
 
 <h3 align="center">Ask your repository questions out loud. Get answers with sources,<br>or a patch that's already been applied, tested and reviewed in a sandbox.</h3>
@@ -139,7 +139,7 @@ Index projects by their container path, e.g. `/workspace/my-project`. The image 
 </p>
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'Space Grotesk, Inter, sans-serif','primaryColor':'#1a1310','primaryTextColor':'#fff7ed','primaryBorderColor':'#fb7185','lineColor':'#fbbf24','secondaryColor':'#241a15','tertiaryColor':'#120d0b'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Unbounded, DM Sans, sans-serif','primaryColor':'#111010','primaryTextColor':'#f7f4f4','primaryBorderColor':'#ff2e43','lineColor':'#ff7b86','secondaryColor':'#1a1011','tertiaryColor':'#070707'}}}%%
 flowchart LR
     V["🎙️ Voice<br/>VAD · wake word · Whisper"] --> P
     E["🧩 VS Code · MCP · CLI · HTTP"] --> P

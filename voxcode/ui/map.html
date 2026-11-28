@@ -17,11 +17,11 @@
   canvas.drag { cursor: grabbing; }
   .bar { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; z-index: 2; pointer-events: none; }
   .bar > * { pointer-events: auto; }
-  .bar h1 { font: 700 19px var(--head); letter-spacing: -.5px; margin: 0 8px 0 0; background: var(--glass); padding: 7px 12px; border-radius: 12px; border: 1px solid var(--border); }
+  .bar h1 { font: 700 16px var(--head); letter-spacing: -.5px; margin: 0 8px 0 0; background: var(--glass); padding: 7px 12px; border-radius: 12px; border: 1px solid var(--border); }
   .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   input, select { background: var(--glass); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font: 13.5px var(--sans); backdrop-filter: blur(8px); }
   input:focus, select:focus { outline: 2px solid var(--amber); outline-offset: -1px; }
-  #repo { width: 190px; } #find { width: 200px; }
+  #repo { width: 170px; } #find { width: 180px; }
   .btn { font: 600 13px var(--sans); color: var(--text); background: var(--glass); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; backdrop-filter: blur(8px); }
   .btn:hover { border-color: var(--border2); }
   .btn.primary { background: var(--grad); color: var(--on-grad); border: 0; }
@@ -78,7 +78,7 @@
 const { api, esc, toast } = window.vox;
 const $ = (s) => document.querySelector(s);
 const canvas = $('#c'), ctx = canvas.getContext('2d');
-const PALETTE = ['#fbbf24', '#fb7185', '#7dd3fc', '#6ee7b7', '#e879f9', '#a78bfa', '#fb923c', '#5eead4', '#f472b6', '#93c5fd', '#bef264', '#fca5a5'];
+const PALETTE = ['#ff2e43', '#f7f4f4', '#ff7b86', '#ff5a3c', '#a1a1aa', '#ffb3ba', '#d90429', '#fca5a5', '#e4e4e7', '#ff8a5b', '#71717a', '#ffd6da'];
 let G = null, nodes = [], edges = [], byId = {}, hidden = new Set(), selected = null, hover = null, match = new Set();
 let anchors = {}, labelled = new Set(), fitted = false;
 let view = { x: 0, y: 0, k: 1 }, alpha = 0, dragging = null, panning = null, dpr = 1;
@@ -169,7 +169,7 @@ function draw() {
   for (const e of edges) {
     if (!visible(e.s) || !visible(e.t)) continue;
     const on = focus && focus.has(e.s.id) && focus.has(e.t.id) && (e.s === (selected || hover) || e.t === (selected || hover));
-    ctx.strokeStyle = on ? e.s.color : light ? 'rgba(60,40,30,.12)' : 'rgba(255,235,220,.09)';
+    ctx.strokeStyle = on ? e.s.color : light ? 'rgba(60,10,20,.13)' : 'rgba(255,200,205,.08)';
     ctx.lineWidth = (on ? 1.8 : 0.8) / Math.sqrt(view.k);
     ctx.beginPath(); ctx.moveTo(e.s.x, e.s.y); ctx.lineTo(e.t.x, e.t.y); ctx.stroke();
     if (on) { // arrowhead at the callee
