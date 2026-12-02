@@ -26,9 +26,6 @@ class GateResult:
     passed: bool
     reasons: list[str] = field(default_factory=list)
 
-    def to_dict(self) -> dict:
-        return {"gate": self.gate, "passed": self.passed, "reasons": self.reasons}
-
 
 def is_test_path(path: str) -> bool:
     return bool(_TEST_PATH.search(path))
