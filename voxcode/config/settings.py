@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     # ----------------------------------------------------------------- app
     APP_NAME: str = "VoxCode"
-    APP_VERSION: str = "0.10.1"
+    APP_VERSION: str = "0.11.0"
     DEBUG: bool = False
     HOST: str = "127.0.0.1"
     PORT: int = 8000
@@ -81,6 +81,11 @@ class Settings(BaseSettings):
     CREW_MAX_ROUNDS: int = 2
     CREW_MAX_TOKENS: int = 200_000
     CREW_APPROVAL_TIMEOUT: float = 1800.0  # seconds a run waits for plan approval
+    FLOW_MAX_TASKS: int = 12  # a plan with more tasks is rejected by the plan gate
+    FLOW_MAX_FILES_PER_TASK: int = 5
+    FLOW_TASK_RETRIES: int = 2  # extra attempts per test/implementation step before a task blocks
+    FLOW_REPAIRS: int = 2  # times a spec or plan that fails its gate is sent back to the model
+    FLOW_MAX_TOKENS: int = 400_000
     # Learned ranker (voxcode train-ranker): re-scores fused candidates when a model is trained.
     LEARNED_RANKER: bool = True
     # Train it automatically after indexing (self-supervised from docstrings; < 1 s for most repos).

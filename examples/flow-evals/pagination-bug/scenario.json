@@ -1,0 +1,1 @@
+{"task": "Fix pager/paginate.py: pages are meant to start at 1 but paginate(items, 1, n) currently returns the second page, and page_count drops a partial last page. Fix both."}

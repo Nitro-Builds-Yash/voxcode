@@ -1,0 +1,1 @@
+{"task": "Add a slugify(text) function to textkit/strings.py: lowercase the text, replace every run of non-alphanumeric characters with a single hyphen, and strip leading and trailing hyphens."}

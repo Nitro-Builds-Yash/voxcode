@@ -90,6 +90,19 @@ Plan and patch review endpoints (`/reviews…`) are documented in [review.md](re
 
 The page at `/crew` (and `/crew/{id}` for one run) shows runs live.
 
+## v0.11 additions: flow
+
+A flow run is a trace like a crew run: list its events with `GET /crews/{id}/events` and apply its patch with `POST /crews/{id}/apply`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/flows` | Start a flow. Body: `task`, `repository_path`, `approve` (pause for the spec and plan, default `false`). Needs a repository with a passing test suite. |
+| `GET` | `/flows` | Recent flow runs. |
+| `GET` | `/flows/{id}` | The trace plus `phases` (tokens, skill tokens, seconds, gates passed and blocked, retries per phase). `result` holds the spec, plan, tasks, `diff`, `summary`, `tests`, `review` and `context` when done, or `blocked` (phase, task, reasons) and `partial_diff` when a gate stopped it. `awaiting_approval` is set while waiting. |
+| `POST` | `/flows/{id}/decision` | Answer an approval. Body: `approved`, `note`, and `acceptance` (edited criteria, spec stage) or `drop` (task ids to remove, plan stage). `409` if nothing is waiting. |
+| `GET` | `/flows/skills` | The skills with an estimated token cost each, and what loading all of them would cost. |
+| `GET` | `/flows/stats` | Across saved flows: outcomes, where flows were blocked, per-phase totals and skill tokens loaded versus always-on. |
+
 ## v0.10 additions
 
 ### Explore

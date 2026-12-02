@@ -2,6 +2,22 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.11.0] — Flow: a gated, test-first workflow
+
+### Added
+- **Flow** (`voxcode flow run`, `/flow`). Brainstorm (spec) → plan → for each task: **red** (write the test, which must fail), **green** (smallest change, tests must pass) and a spec review → final review of the whole change → summary. Inspired by the Superpowers methodology.
+- **Gates are code.** Spec gate (goal and testable criteria), plan gate (no placeholders, at most 5 files per task, test file per task, no cycles, at most 12 tasks), baseline gate (existing tests must pass first), red gate (the new test must fail, not pass and not with a syntax error), scope gate (only the task's files; tests are not editable while implementing), green gate (suite passes) and review gate (critical issues block). Specs and plans that fail are sent back to the model with the reasons.
+- **Isolated workspace.** Tasks are built in a scratch copy with its own git history: the verified failing test is committed, a failed implementation is rolled back, and the final patch is a diff against the start. A blocked flow offers no patch and never touches your repository. After two failures on a task a debugging step diagnoses before the next attempt.
+- **Skills loaded per phase.** Seven short skills (`voxcode/flow/skills/*.md`), each injected only into its own phase. Runs record skill tokens loaded versus the always-on equivalent (estimated).
+- **Measured.** Per-phase tokens, skill tokens, time, gates and retries on every run, `/flows/stats` across runs, and `voxcode flow eval`, which runs scenarios (`examples/flow-evals/`) through Flow and the crew with your model and judges patches with hidden tests.
+- **Portable.** `voxcode flow export --format claude|agents|cursor` writes the skills for other coding agents; `voxcode flow check spec|plan FILE` runs a gate from any harness.
+- Optional human approval of the spec and the plan (edit acceptance criteria, drop tasks, add a note).
+- API: `POST /flows`, `GET /flows`, `GET /flows/{id}`, `POST /flows/{id}/decision`, `GET /flows/skills`, `GET /flows/stats`. Settings: `FLOW_MAX_TASKS`, `FLOW_MAX_FILES_PER_TASK`, `FLOW_TASK_RETRIES`, `FLOW_REPAIRS`, `FLOW_MAX_TOKENS`.
+
+### Changed
+- Traces record per-phase stats (`phases`). A finished flow's patch applies with the existing `POST /crews/{id}/apply`.
+- README artwork regenerated (new Flow banner; later section numbers shift by one).
+
 ## [0.10.1] — Red and black redesign
 
 ### Changed

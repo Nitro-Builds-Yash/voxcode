@@ -252,6 +252,7 @@ SECTIONS = [
     ("integrations", "Use it anywhere", "editor · MCP · terminal · HTTP"),
     ("how-it-works", "How it works", "from voice to verified patch"),
     ("crew", "Agent crew", "plan · research · write · test · review"),
+    ("flow", "Gated workflow", "spec · plan · red · green · review"),
     ("explore", "See your code", "codebase map · search playground"),
     ("review", "Review before it runs", "annotate plans and patches"),
     ("learning", "It learns from you", "ranking · routing · grounding"),

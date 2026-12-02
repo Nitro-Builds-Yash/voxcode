@@ -154,3 +154,13 @@ Set `VOXCODE_NO_BROWSER=1` to print review URLs instead of opening a browser. SS
 | Setting | Default | Purpose |
 |---|---|---|
 | `CREW_APPROVAL_TIMEOUT` | `1800` | Seconds a crew run waits for its plan to be approved before it stops. |
+
+## v0.11.0
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `FLOW_MAX_TASKS` | `12` | A plan with more tasks is sent back by the plan gate. |
+| `FLOW_MAX_FILES_PER_TASK` | `5` | A task that may touch more files is sent back by the plan gate. |
+| `FLOW_TASK_RETRIES` | `2` | Extra attempts for a task's test or implementation step before the flow blocks. |
+| `FLOW_REPAIRS` | `2` | Times a spec or plan that fails its gate goes back to the model. |
+| `FLOW_MAX_TOKENS` | `400000` | Token budget for one flow run. |

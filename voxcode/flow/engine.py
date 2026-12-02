@@ -1,0 +1,544 @@
+"""The Flow engine: brainstorm -> plan -> per task (red, green, review) -> final review -> finish.
+
+Judgement (writing the spec, plan, tests and code) is the model's. Everything that
+decides whether to move on is code: the gates in `gates.py`, run against real test results.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from voxcode.agent.agent_request import AgentRequest
+from voxcode.agent.edit_agent import EditAgent
+from voxcode.config.settings import settings
+from voxcode.core.json_extract import first_json_with
+from voxcode.crew.metered import AgentRegistry, MeteredProvider
+from voxcode.crew.trace import Trace
+from voxcode.flow import gates, skills
+from voxcode.flow.workspace import Workspace
+from voxcode.generation.prompts.prompt_result import PromptResult
+
+logger = logging.getLogger(__name__)
+
+# Calls an editing agent: (agent name, query, guidance text, repo path) -> (unified diff, summary)
+Editor = Callable[[str, str, str, Path], tuple[str, str]]
+
+SPEC_ROLE = """You are the BRAINSTORMER. Using the task and the research notes, write the spec.
+Reply with JSON only:
+{"goal": "<one sentence>", "non_goals": ["..."], "acceptance": ["<observable behaviour>", ...],
+ "open_questions": ["..."]}"""
+
+PLAN_ROLE = """You are the PLANNER. Turn the approved spec into tasks. Reply with JSON only:
+{"tasks": [{"id": "t1", "title": "...", "files": ["<repo path the task may touch>"],
+  "test": {"file": "<test file path>", "asserts": "<what the test checks>"},
+  "description": "<concrete: names, signatures, behaviour>", "depends_on": []}]}"""
+
+REVIEW_ROLE = """You are the REVIEWER. Reply with JSON only:
+{"spec_ok": true|false, "issues": [{"severity": "critical|important|minor", "text": "<file and problem>"}]}"""
+
+DEBUG_ROLE = "You are the DEBUGGER. Reply with a diagnosis of at most 5 lines."
+FINISH_ROLE = "You are the CLOSER. Write the summary."
+
+
+class FlowBlocked(Exception):
+    """A gate could not be satisfied: the flow stops here instead of continuing."""
+
+    def __init__(self, phase: str, reasons: list[str], task: str = ""):
+        super().__init__(f"{phase}{' (' + task + ')' if task else ''}: " + "; ".join(reasons))
+        self.phase, self.reasons, self.task = phase, reasons, task
+
+
+def _prompt(system: str, user: str) -> PromptResult:
+    return PromptResult(system_prompt=system, user_prompt=user, full_prompt=user, prompt_size=len(user))
+
+
+def _bullets(items: list[str]) -> str:
+    return "\n".join(f"- {i}" for i in items)
+
+
+class Flow:
+    def __init__(
+        self,
+        registry,
+        memory,
+        runtimes,
+        trace: Trace,
+        repo: Path,
+        repository_key: str,
+        editor: Editor | None = None,
+    ):
+        self.registry, self.memory, self.runtimes = registry, memory, runtimes
+        self.trace, self.repo, self.key = trace, repo, repository_key
+        self._base = registry.get_provider()
+        self.editor: Editor = editor or self._agent_editor
+        self.ws: Workspace | None = None
+        self.calls = 0  # model and editor calls, for the always-on comparison
+        self.loaded_tokens = 0
+        self.notes = ""
+
+    # ------------------------------------------------------------ plumbing
+    def _provider(self, agent: str) -> MeteredProvider:
+        return MeteredProvider(self._base, self.trace, agent)
+
+    def _guard(self) -> None:
+        if self.trace.total_tokens > settings.FLOW_MAX_TOKENS:
+            raise FlowBlocked("budget", [f"Token budget of {settings.FLOW_MAX_TOKENS:,} reached."])
+
+    def _phase(self, name: str) -> None:
+        self.trace.set_phase(name)
+        self.trace.emit("flow", "phase", name)
+
+    def _skill_text(self, phase: str) -> str:
+        skill = skills.for_phase(phase)
+        if not skill:
+            return ""
+        self.trace.add_skill_tokens(skill.tokens)
+        self.loaded_tokens += skill.tokens
+        return skill.body
+
+    def _ask(self, agent: str, phase: str, role: str, user: str) -> str:
+        self._guard()
+        self.calls += 1
+        system = role
+        body = self._skill_text(phase)
+        if body:
+            system += "\n\n" + body
+        return self._provider(agent).generate(_prompt(system, user)).response.strip()
+
+    def _agent_editor(self, agent: str, query: str, guidance: str, repo: Path) -> tuple[str, str]:
+        registry: Any = AgentRegistry(self.registry, self._provider(agent))
+        edit = EditAgent(registry, self.memory, self.runtimes).run(
+            AgentRequest(session_id=f"flow-{self.trace.id}-{agent}", repository_key=self.key, query=query),
+            repo,
+            run_tests=False,
+            plan=guidance,
+        )
+        return edit.diff or "", edit.summary or ""
+
+    def _edit(self, agent: str, phase: str, query: str, task_text: str) -> tuple[str, str]:
+        self._guard()
+        self.calls += 1
+        guidance = (self._skill_text(phase) + "\n\n" + task_text).strip()
+        assert self.ws is not None
+        return self.editor(agent, query, guidance, self.ws.path)
+
+    def _gate(self, result: gates.GateResult, task: str = "") -> gates.GateResult:
+        self.trace.record_gate(result.passed)
+        label = result.gate + (f" ({task})" if task else "")
+        self.trace.emit(
+            "gate",
+            "result",
+            f"{label}: {'passed' if result.passed else 'blocked'}",
+            gate=result.gate,
+            passed=result.passed,
+            reasons=result.reasons,
+            task=task,
+        )
+        return result
+
+    # ------------------------------------------------------------ human decisions
+    def _approve(self, stage: str, payload: dict) -> dict | None:
+        self.trace.emit("you", "start", f"Waiting for you to approve the {stage}", stage=stage)
+        decision = self.trace.await_decision({"stage": stage, **payload}, settings.CREW_APPROVAL_TIMEOUT)
+        if decision is None or not decision.get("approved"):
+            note = str((decision or {}).get("note") or "").strip()
+            reason = f"{stage.capitalize()} rejected" if decision else f"No decision on the {stage} in time"
+            self.trace.emit("you", "result" if decision else "error", reason + (f": {note}" if note else ""))
+            self.trace.finish("cancelled", error=reason, **{stage: payload})
+            return None
+        self.trace.emit("you", "result", f"Approved the {stage}")
+        return decision
+
+    # ------------------------------------------------------------ brainstorm
+    def _research(self) -> str:
+        from voxcode.crew.crew import Crew
+
+        crew = Crew(self.registry, self.memory, self.runtimes, self.trace, self.repo, self.key, True)
+        plan = crew.plan()
+        return crew._notes(crew.research(plan["research"]))
+
+    def brainstorm(self) -> dict:
+        self._phase("brainstorm")
+        self.notes = self._research()
+        user = f"TASK:\n{self.trace.task}\n\nRESEARCH NOTES:\n{self.notes[:6000]}"
+        for attempt in range(settings.FLOW_REPAIRS + 1):
+            self.trace.emit(
+                "brainstormer", "start", "Writing the spec" if attempt == 0 else "Revising the spec"
+            )
+            reply = self._ask("brainstormer", "brainstorm", SPEC_ROLE, user)
+            spec = gates.normalize_spec(
+                first_json_with(reply, "acceptance") or first_json_with(reply, "goal"), self.trace.task
+            )
+            result = self._gate(gates.check_spec(spec))
+            if result.passed:
+                self.trace.emit("brainstormer", "result", spec["goal"], spec=spec)
+                return spec
+            user += "\n\nYour spec was rejected:\n" + _bullets(result.reasons)
+            self.trace.record_retry()
+        raise FlowBlocked("brainstorm", result.reasons)
+
+    # ------------------------------------------------------------ plan
+    def _existing_tests(self) -> list[str]:
+        found: list[str] = []
+        for path in sorted(self.repo.rglob("*")):
+            if len(found) >= 25:
+                break
+            rel = path.relative_to(self.repo).as_posix()
+            if (
+                path.is_file()
+                and gates.is_test_path(rel)
+                and not any(
+                    part in {"node_modules", ".git", ".venv", "venv", "target"} for part in path.parts
+                )
+            ):
+                found.append(rel)
+        return found
+
+    def write_plan(self, spec: dict) -> dict:
+        self._phase("plan")
+        tests = self._existing_tests()
+        user = (
+            f"SPEC:\nGoal: {spec['goal']}\nNot in scope:\n{_bullets(spec['non_goals']) or '- (none)'}\n"
+            f"Acceptance criteria:\n{_bullets(spec['acceptance'])}\n"
+            + (
+                f"Clarifications from the user: {spec['clarifications']}\n"
+                if spec.get("clarifications")
+                else ""
+            )
+            + f"\nEXISTING TEST FILES (follow their conventions):\n{_bullets(tests) or '- (none found)'}"
+            f"\n\nRESEARCH NOTES:\n{self.notes[:6000]}"
+        )
+        for attempt in range(settings.FLOW_REPAIRS + 1):
+            self.trace.emit("planner", "start", "Writing the plan" if attempt == 0 else "Revising the plan")
+            reply = self._ask("planner", "plan", PLAN_ROLE, user)
+            plan = gates.normalize_plan(first_json_with(reply, "tasks"))
+            result = self._gate(
+                gates.check_plan(plan, settings.FLOW_MAX_TASKS, settings.FLOW_MAX_FILES_PER_TASK)
+            )
+            if result.passed:
+                plan["tasks"] = gates.order_tasks(plan["tasks"]) or plan["tasks"]
+                self.trace.emit("planner", "result", f"{len(plan['tasks'])} tasks", plan=plan)
+                return plan
+            user += "\n\nYour plan was rejected:\n" + _bullets(result.reasons)
+            self.trace.record_retry()
+        raise FlowBlocked("plan", result.reasons)
+
+    # ------------------------------------------------------------ build
+    def _context(self, spec: dict, task: dict) -> str:
+        return (
+            f"OVERALL GOAL: {spec['goal']}\nACCEPTANCE CRITERIA:\n{_bullets(spec['acceptance'])}\n\n"
+            f"THIS TASK ({task['id']}): {task['title']}\n{task['description']}\n"
+            f"Files you may touch: {', '.join(task['files'])}\n"
+            f"Test file: {task['test']['file']} (asserts: {task['test']['asserts']})"
+        )
+
+    def _apply(self, diff: str) -> str | None:
+        assert self.ws is not None
+        ok, error = self.ws.apply(diff)
+        return None if ok else f"The patch does not apply: {error[:300]}"
+
+    def _red(self, spec: dict, task: dict) -> None:
+        """Write the test and prove it fails before the implementation exists."""
+        assert self.ws is not None
+        self._phase("red")
+        allowed = {task["test"]["file"]}
+        feedback = ""
+        reasons: list[str] = []
+        for attempt in range(settings.FLOW_TASK_RETRIES + 1):
+            self.trace.emit(
+                "tester",
+                "start",
+                f"Writing the failing test for {task['id']}" + (f" (try {attempt + 1})" if attempt else ""),
+            )
+            diff, summary = self._edit(
+                "tester", "red", f"Write only the test for this task.{feedback}", self._context(spec, task)
+            )
+            result = gates.check_scope(diff, allowed, tests_only=True)
+            error = None if not result.passed else self._apply(diff)
+            if result.passed and not error:
+                report = self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS)
+                result = gates.check_red(report, sorted(allowed))
+                self.trace.emit(
+                    "tester",
+                    "result",
+                    summary or "Test written",
+                    files=sorted(allowed),
+                    output=(report.output[-600:] if report else ""),
+                )
+            elif error:
+                result = gates.GateResult("scope", False, [error])
+            self._gate(result, task["id"])
+            if result.passed:
+                return
+            reasons = result.reasons
+            self.ws.rollback()
+            self.trace.record_retry()
+            feedback = "\n\nThe previous test was rejected:\n" + _bullets(reasons)
+        raise FlowBlocked("red", reasons, task["id"])
+
+    def _green(self, spec: dict, task: dict) -> str:
+        """Implement until the tests pass; after two failures, diagnose before trying again."""
+        assert self.ws is not None
+        self._phase("green")
+        allowed = set(task["files"])
+        feedback, reasons = "", []
+        for attempt in range(settings.FLOW_TASK_RETRIES + 1):
+            self.trace.emit(
+                "coder", "start", f"Implementing {task['id']}" + (f" (try {attempt + 1})" if attempt else "")
+            )
+            diff, summary = self._edit(
+                "coder",
+                "green",
+                f"Implement this task so its test passes.{feedback}",
+                self._context(spec, task),
+            )
+            result = gates.check_scope(diff, allowed, no_tests=True)
+            error = None if not result.passed else self._apply(diff)
+            output = ""
+            if result.passed and not error:
+                report = self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS)
+                result = gates.check_green(report)
+                output = report.output[-1500:] if report else ""
+                self.trace.emit(
+                    "coder",
+                    "result",
+                    summary or "Patch ready",
+                    files=sorted(allowed),
+                    diff=diff[:3000],
+                    output=output[-600:],
+                )
+            elif error:
+                result = gates.GateResult("scope", False, [error])
+            self._gate(result, task["id"])
+            if result.passed:
+                return summary
+            reasons = result.reasons
+            self.ws.rollback()
+            self.trace.record_retry()
+            feedback = "\n\nThe previous attempt was rejected:\n" + _bullets(reasons)
+            if output:
+                feedback += "\n\nFailing test output:\n" + output
+            if attempt >= 1 and output:
+                self._phase("debug")
+                self.trace.emit("debugger", "start", f"Diagnosing {task['id']}")
+                diagnosis = self._ask(
+                    "debugger",
+                    "debug",
+                    DEBUG_ROLE,
+                    f"TASK:\n{self._context(spec, task)}\n\nFAILURE:\n{output}",
+                )
+                self.trace.emit("debugger", "result", diagnosis[:600])
+                feedback += "\n\nDiagnosis:\n" + diagnosis
+                self._phase("green")
+        raise FlowBlocked("green", reasons, task["id"])
+
+    def _review(self, spec: dict, task: dict | None, diff: str, test_note: str) -> dict:
+        scope = f"TASK ({task['id']}): {task['title']}\n{task['description']}" if task else "THE WHOLE CHANGE"
+        reply = self._ask(
+            "reviewer",
+            "review",
+            REVIEW_ROLE,
+            f"GOAL: {spec['goal']}\nACCEPTANCE:\n{_bullets(spec['acceptance'])}\n\n{scope}\n\n"
+            f"PATCH:\n{diff[:12000]}\n\nTESTS: {test_note}",
+        )
+        return gates.normalize_review(first_json_with(reply, "issues") or first_json_with(reply, "spec_ok"))
+
+    def _task_review(self, spec: dict, task: dict, since: str) -> list[dict]:
+        """Stage one of review, per task: does the patch do what the task says? Critical issues block."""
+        assert self.ws is not None
+        self._phase("review")
+        self.trace.emit("reviewer", "start", f"Checking {task['id']} against the spec")
+        review = self._review(spec, task, self.ws.task_diff(since), "passing (verified)")
+        result = self._gate(gates.check_review(review), task["id"])
+        self.trace.emit(
+            "reviewer",
+            "result",
+            "Approved" if result.passed else "Blocked",
+            issues=[i["text"] for i in review["issues"]],
+        )
+        if not result.passed:
+            raise FlowBlocked("review", result.reasons, task["id"])
+        return review["issues"]
+
+    def build(self, spec: dict, plan: dict) -> list[dict]:
+        assert self.ws is not None
+        progress: list[dict] = []
+        for task in plan["tasks"]:
+            entry = {"id": task["id"], "title": task["title"], "status": "running", "files": task["files"]}
+            progress.append(entry)
+            try:
+                start = self.ws.head()
+                self._red(spec, task)
+                # Keep the verified failing test: a failed implementation attempt rolls back to here.
+                self.ws.commit(f"{task['id']}: failing test")
+                self._green(spec, task)
+                entry["notes"] = self._task_review(spec, task, start)
+            except FlowBlocked as blocked:
+                entry["status"] = "blocked"
+                blocked.progress = progress  # type: ignore[attr-defined]
+                raise
+            self.ws.commit(f"{task['id']}: {task['title']}")
+            entry["status"] = "done"
+            self.trace.emit("flow", "task", f"{task['id']} done: {task['title']}", task=task["id"])
+        return progress
+
+    # ------------------------------------------------------------ finish
+    def _final_review(self, spec: dict, plan: dict) -> dict:
+        """Stage two of review, once, on the whole change; one fix round if it finds critical issues."""
+        assert self.ws is not None
+        touched = {p for t in plan["tasks"] for p in t["files"]}
+        for round_no in (1, 2):
+            self._phase("review")
+            self.trace.emit("reviewer", "start", "Reviewing the whole change for quality")
+            review = self._review(spec, None, self.ws.diff(), "passing (verified)")
+            result = self._gate(gates.check_review(review), "final")
+            self.trace.emit(
+                "reviewer",
+                "result",
+                "Approved" if result.passed else "Changes requested",
+                issues=[i["text"] for i in review["issues"]],
+            )
+            if result.passed:
+                return review
+            if round_no == 2:
+                raise FlowBlocked("review", result.reasons)
+            self._phase("green")
+            self.trace.record_retry()
+            self.trace.emit("coder", "start", "Fixing the reviewer's critical issues")
+            diff, _ = self._edit(
+                "coder",
+                "green",
+                "Fix these critical review issues without changing tests:\n" + _bullets(result.reasons),
+                f"OVERALL GOAL: {spec['goal']}",
+            )
+            check = gates.check_scope(diff, touched, no_tests=True)
+            error = None if not check.passed else self._apply(diff)
+            if check.passed and not error:
+                check = gates.check_green(self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS))
+            self._gate(gates.GateResult(check.gate, False, [error]) if error else check, "final-fix")
+            if error or not check.passed:
+                self.ws.rollback()
+                raise FlowBlocked("review", result.reasons)
+            self.ws.commit("final fixes")
+        raise FlowBlocked("review", ["unreachable"])
+
+    def finish(self, spec: dict, plan: dict, progress: list[dict], review: dict) -> dict:
+        assert self.ws is not None
+        self._phase("finish")
+        report = self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS)
+        result = self._gate(gates.check_green(report), "final")
+        if not result.passed:
+            raise FlowBlocked("finish", result.reasons)
+        diff = self.ws.diff()
+        files = sorted({p for t in plan["tasks"] for p in t["files"] + [t["test"]["file"]]})
+        summary = self._ask(
+            "closer",
+            "finish",
+            FINISH_ROLE,
+            f"GOAL: {spec['goal']}\nTASKS:\n{_bullets([t['title'] for t in plan['tasks']])}\n"
+            f"FILES: {', '.join(files)}\nREVIEW NOTES:\n{_bullets([i['text'] for i in review['issues']]) or '- none'}",
+        )
+        return {
+            "kind": "flow",
+            "spec": spec,
+            "plan": plan,
+            "tasks": progress,
+            "diff": diff,
+            "files": files,
+            "summary": summary,
+            "tests": {"ran": True, "passed": True, "output": report.output[-2000:] if report else ""},
+            "review": {"approved": True, "issues": [i["text"] for i in review["issues"]]},
+            "context": self.context_metrics(),
+        }
+
+    def context_metrics(self) -> dict:
+        """Skill text actually loaded vs what always-on skills would have cost in the same calls."""
+        always = skills.always_on_tokens() * self.calls
+        return {
+            "calls": self.calls,
+            "skill_tokens_loaded": self.loaded_tokens,
+            "skill_tokens_if_always_on": always,
+            "estimated": True,
+        }
+
+    # ------------------------------------------------------------ run
+    def run(self) -> dict:
+        spec: dict = {}
+        plan: dict = {}
+        progress: list[dict] = []
+        try:
+            spec = self.brainstorm()
+            if self.trace.approve_plan:
+                decision = self._approve("spec", {"spec": spec})
+                if decision is None:
+                    return self.trace.result
+                if decision.get("acceptance"):
+                    spec["acceptance"] = [str(a).strip() for a in decision["acceptance"] if str(a).strip()]
+                if str(decision.get("note") or "").strip():
+                    spec["clarifications"] = str(decision["note"]).strip()
+                if not self._gate(gates.check_spec(spec)).passed:
+                    raise FlowBlocked("brainstorm", gates.check_spec(spec).reasons)
+            plan = self.write_plan(spec)
+            if self.trace.approve_plan:
+                decision = self._approve("plan", {"spec": spec, "plan": plan})
+                if decision is None:
+                    return self.trace.result
+                drop = {str(d) for d in decision.get("drop") or []}
+                if drop:
+                    plan["tasks"] = [
+                        {**t, "depends_on": [d for d in t["depends_on"] if d not in drop]}
+                        for t in plan["tasks"]
+                        if t["id"] not in drop
+                    ]
+                    check = self._gate(
+                        gates.check_plan(plan, settings.FLOW_MAX_TASKS, settings.FLOW_MAX_FILES_PER_TASK)
+                    )
+                    if not check.passed:
+                        raise FlowBlocked("plan", check.reasons)
+            self._phase("setup")
+            self.trace.emit("flow", "start", "Copying the repository and checking the tests pass first")
+            self.ws = Workspace(self.repo)
+            report = self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS)
+            base = (
+                gates.GateResult("baseline", True, [])
+                if report and report.passed
+                else gates.GateResult(
+                    "baseline",
+                    False,
+                    ["No test command was found; Flow needs a runnable test suite."]
+                    if report is None
+                    else ["The existing tests already fail; fix them first so failures can be attributed."],
+                )
+            )
+            if not self._gate(base).passed:
+                raise FlowBlocked("setup", base.reasons)
+            progress = self.build(spec, plan)
+            review = self._final_review(spec, plan)
+            result = self.finish(spec, plan, progress, review)
+            self.trace.emit("flow", "done", "Finished")
+            self.trace.finish("done", **result)
+        except FlowBlocked as blocked:
+            logger.info("Flow blocked: %s", blocked)
+            self.trace.emit("flow", "error", f"Blocked at {blocked}")
+            self.trace.finish(
+                "blocked",
+                kind="flow",
+                error=str(blocked),
+                blocked={"phase": blocked.phase, "task": blocked.task, "reasons": blocked.reasons},
+                spec=spec,
+                plan=plan,
+                tasks=getattr(blocked, "progress", progress),
+                partial_diff=self.ws.diff() if self.ws else "",
+                context=self.context_metrics(),
+            )
+        except Exception as exc:
+            logger.exception("Flow failed")
+            self.trace.emit("flow", "error", str(exc))
+            self.trace.finish("failed", error=str(exc), kind="flow")
+        finally:
+            if self.ws:
+                self.ws.close()
+        return self.trace.result

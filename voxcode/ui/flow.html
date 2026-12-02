@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoxCode · Flow</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/shell.css">
+<script src="/static/shell.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 85% -10%, var(--glow) 0%, var(--bg0) 55%) fixed; background-color: var(--bg0); color: var(--text); font: 14.5px/1.55 var(--sans); }
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 12px 22px; background: var(--hdr); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  .crumb { font: 600 15px var(--head); color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { font: 700 11px var(--mono); letter-spacing: .8px; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border); color: var(--faint); }
+  .chip.running { color: var(--sky); border-color: var(--info-line); } .chip.done { color: var(--mint); border-color: var(--ok-line); } .chip.failed, .chip.cancelled, .chip.blocked { color: var(--red); border-color: var(--bad-line); } .chip.waiting { color: var(--amber); border-color: var(--amber); }
+  a.nav { color: var(--faint); text-decoration: none; font-size: 13px; } a.nav:hover { color: var(--text); }
+  .gradtext { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  main { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; padding: 20px 22px; max-width: 1500px; margin: 0 auto; }
+  .panel { background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+  h3.side { font: 700 11.5px var(--mono); letter-spacing: 1.4px; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; }
+  textarea, input[type=text] { width: 100%; background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font: 14px var(--sans); }
+  textarea { resize: vertical; min-height: 92px; } textarea:focus, input:focus { outline: 1px solid var(--amber); }
+  label { font-size: 12.5px; color: var(--muted); display: block; margin: 10px 0 4px; }
+  button { font: 600 13px var(--sans); color: var(--text); background: var(--card2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; cursor: pointer; }
+  button.primary { background: var(--grad); color: var(--on-grad); border: 0; width: 100%; padding: 11px; margin-top: 12px; font-size: 14px; }
+  button.go { background: var(--grad); color: var(--on-grad); border: 0; } button.no { color: var(--red); border-color: var(--bad-line); } button:disabled { opacity: .5; cursor: default; }
+  #runs { max-height: 34vh; overflow: auto; }
+  .runs a { display: block; padding: 8px 10px; border-radius: 10px; text-decoration: none; color: var(--muted); border: 1px solid transparent; }
+  .runs a:hover, .runs a.on { background: var(--card2); border-color: var(--border); color: var(--text); }
+  .runs .t { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .runs .m { font-size: 11.5px; color: var(--faint); }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .step { flex: 1; min-width: 96px; border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; background: var(--card); }
+  .step b { display: block; font: 700 13px var(--head); text-transform: capitalize; } .step span { font: 11px var(--mono); color: var(--faint); }
+  .step.done { border-color: var(--ok-line); } .step.done b { color: var(--mint); } .step.now { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; } .step.now b { color: var(--amber); }
+  .step.bad { border-color: var(--bad-line); } .step.bad b { color: var(--red); }
+  .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+  .tile .v { font: 700 22px var(--head); letter-spacing: -.5px; } .tile .l { font: 700 10.5px var(--mono); letter-spacing: 1.2px; color: var(--faint); text-transform: uppercase; }
+  .gate { display: grid; grid-template-columns: 78px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13px; } .gate:last-child { border-bottom: 0; }
+  .gate .k { font: 700 11px var(--mono); letter-spacing: .8px; text-transform: uppercase; } .gate.ok .k { color: var(--mint); } .gate.no .k { color: var(--red); }
+  .gate ul { margin: 4px 0 0 16px; padding: 0; color: var(--muted); } .gate .tk { font: 11px var(--mono); color: var(--faint); margin-left: 6px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 13px; } .t th { text-align: left; font: 700 10.5px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--faint); padding: 8px; border-bottom: 1px solid var(--border); }
+  .t th, .t td { overflow-wrap: normal; } .t td { padding: 8px; border-bottom: 1px solid var(--border); } .t .num { font-family: var(--mono); text-align: right; } .t code { font: 12px var(--mono); }
+  .st-done { color: var(--mint); } .st-blocked { color: var(--red); } .st-running { color: var(--sky); } .st-pending { color: var(--faint); }
+  .badge { font: 700 11px var(--mono); padding: 4px 9px; border-radius: 99px; border: 1px solid var(--border); margin-right: 6px; } .badge.ok { color: var(--mint); border-color: var(--ok-line); } .badge.bad { color: var(--red); border-color: var(--bad-line); }
+  pre.diff { background: var(--input); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow: auto; font: 12.5px/1.6 var(--mono); max-height: 420px; margin: 0; }
+  .add { color: var(--mint); background: rgba(74,222,128,.10); display: inline-block; min-width: 100%; } .del { color: var(--red); background: rgba(251,113,133,.10); display: inline-block; min-width: 100%; }
+  .approve { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; } .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .task { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed var(--border); } .task input { margin-top: 4px; } .task small { color: var(--faint); display: block; }
+  .hbar { display: grid; grid-template-columns: 96px 1fr 64px; gap: 8px; align-items: center; font-size: 12.5px; margin: 5px 0; } .hbar .tr { height: 10px; border-radius: 5px; background: var(--card2); overflow: hidden; } .hbar .tr i { display: block; height: 100%; background: var(--amber); }
+  .hbar .n { font: 11.5px var(--mono); color: var(--faint); text-align: right; } .faint { color: var(--faint); }
+  .empty { text-align: center; padding: 56px 20px; color: var(--faint); } .empty h1 { font: 700 32px var(--head); letter-spacing: -1px; margin: 0 0 8px; color: var(--text); }
+  .flowline { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 22px; font: 600 13px var(--mono); color: var(--muted); }
+  .flowline i { font-style: normal; color: var(--amber); }
+  aside, section { min-width: 0; } .panel { overflow-wrap: anywhere; } 
+  @media (max-width: 1100px) { .panel table { display: block; overflow-x: auto; } main { grid-template-columns: minmax(0, 1fr); } .tiles { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">flow</span>
+  <div class="crumb" id="crumb">Flow</div>
+  <span class="chip" id="status" style="display:none"></span>
+  <a class="nav" href="/flow">New flow</a>
+</header>
+<main>
+  <aside>
+    <div class="panel">
+      <h3 class="side">New flow</h3>
+      <textarea id="task" placeholder="Describe the change. It gets a spec, a plan, then test-first tasks…"></textarea>
+      <label for="repo">Repository</label>
+      <input type="text" id="repo" placeholder="/path/to/repo">
+      <label title="Pause after the spec and after the plan so you can edit or reject them"><input type="checkbox" id="approve"> Let me approve the spec and plan</label>
+      <button class="primary" id="go">Start the flow</button>
+    </div>
+    <div class="panel runs"><h3 class="side">Recent flows</h3><div id="runs"></div></div>
+    <div class="panel"><h3 class="side">Skills, loaded one phase at a time</h3><div id="skills" class="faint">…</div></div>
+  </aside>
+  <section id="view"></section>
+</main>
+<script>
+'use strict';
+const TOKEN = window.VOXCODE_TOKEN || '';
+const $ = (s) => document.querySelector(s);
+const { esc, toast, api } = window.vox;
+const STEPS = ['brainstorm', 'plan', 'setup', 'red', 'green', 'review', 'finish'];
+const fmt = (n) => (n || 0).toLocaleString();
+let run = null, controller = null, draft = null, timer = null, skillInfo = null;
+
+const phaseOf = (r) => { const p = [...r.events].reverse().find((e) => e.agent === 'flow' && e.kind === 'phase'); return p ? (p.text === 'debug' ? 'green' : p.text) : ''; };
+const gates = (r) => r.events.filter((e) => e.agent === 'gate');
+const planOf = (r) => { const e = [...r.events].reverse().find((x) => x.agent === 'planner' && x.kind === 'result' && x.data.plan); return e ? e.data.plan : (r.result || {}).plan; };
+const specOf = (r) => { const e = [...r.events].reverse().find((x) => x.agent === 'brainstormer' && x.kind === 'result' && x.data.spec); return e ? e.data.spec : (r.result || {}).spec; };
+
+function stepsHtml() {
+  const now = phaseOf(run), blocked = (run.result || {}).blocked, idx = STEPS.indexOf(now);
+  return `<div class="steps">${STEPS.map((s, i) => {
+    const g = Object.entries(run.phases || {}).filter(([k]) => k === s || (s === 'green' && k === 'debug'));
+    const passed = g.reduce((n, [, p]) => n + p.gates_passed, 0), failed = g.reduce((n, [, p]) => n + p.gates_failed, 0);
+    const bad = blocked && (blocked.phase === s || (s === 'setup' && blocked.phase === 'baseline'));
+    const cls = bad ? 'bad' : run.status === 'done' || i < idx ? 'done' : i === idx && run.status === 'running' ? 'now' : '';
+    return `<div class="step ${cls}"><b>${s}</b><span>${passed || failed ? `${passed} ✓ ${failed ? failed + ' ✗' : ''}` : (cls === 'now' ? 'working…' : '—')}</span></div>`;
+  }).join('')}</div>`;
+}
+const tile = (v, l) => `<div class="tile"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`;
+
+function tilesHtml() {
+  const ph = Object.values(run.phases || {});
+  const sum = (k) => ph.reduce((n, p) => n + p[k], 0);
+  const ctx = (run.result || {}).context;
+  const calls = ph.reduce((n, p) => n + p.calls, 0);
+  const loaded = ctx ? ctx.skill_tokens_loaded : sum('skill_tokens');
+  const always = ctx ? ctx.skill_tokens_if_always_on : (skillInfo ? skillInfo.always_on_tokens * Math.max(calls, 1) : 0);
+  const dur = run.events.length ? run.events[run.events.length - 1].t : 0;
+  return `<div class="tiles">${tile(fmt(run.total_tokens), 'tokens')}${tile(run.total_cost_usd ? '$' + run.total_cost_usd.toFixed(4) : '—', 'cost')}${tile(dur.toFixed(1) + 's', 'duration')}
+    ${tile(`${sum('gates_passed')} / ${sum('gates_failed')}`, 'gates ok / blocked')}${tile(sum('retries'), 'retries')}${tile(fmt(loaded), always ? `skill tok · vs ${fmt(always)} always-on` : 'skill tokens (est.)')}</div>`;
+}
+
+function approvalHtml(a) {
+  if (!draft || draft.id !== run.id || draft.stage !== a.stage) draft = { id: run.id, stage: a.stage, acceptance: [...((a.spec || {}).acceptance || [])], drop: new Set(), note: '' };
+  if (a.stage === 'spec') {
+    const s = a.spec;
+    return `<div class="panel approve"><h3 class="side">Your call · spec</h3><p style="margin-top:0"><b>${esc(s.goal)}</b></p>
+      ${s.non_goals.length ? `<div class="faint">Not in scope: ${esc(s.non_goals.join('; '))}</div>` : ''}
+      ${s.open_questions.length ? `<div class="faint" style="margin-top:6px">Open questions: ${esc(s.open_questions.join('; '))}. Answer them in the note.</div>` : ''}
+      <label for="acc">Acceptance criteria (one per line; each becomes a test)</label><textarea id="acc">${esc(draft.acceptance.join('\n'))}</textarea>
+      <label for="note">Note (optional)</label><input type="text" id="note" value="${esc(draft.note)}">
+      <div class="row"><button class="go" id="ok">Approve spec</button><button class="no" id="reject">Reject</button></div></div>`;
+  }
+  const tasks = (a.plan || {}).tasks || [];
+  return `<div class="panel approve"><h3 class="side">Your call · plan (${tasks.length} tasks)</h3>
+    ${tasks.map((t) => `<label class="task"><input type="checkbox" data-t="${esc(t.id)}" ${draft.drop.has(t.id) ? '' : 'checked'}><span><b>${esc(t.id)} · ${esc(t.title)}</b><small>${esc(t.description)}</small><small>test: <code>${esc(t.test.file)}</code> · files: ${esc(t.files.join(', '))}</small></span></label>`).join('')}
+    <div class="faint" style="margin-top:6px">Untick a task to drop it.</div>
+    <label for="note">Note (optional)</label><input type="text" id="note" value="${esc(draft.note)}">
+    <div class="row"><button class="go" id="ok">Approve plan and build</button><button class="no" id="reject">Reject</button></div></div>`;
+}
+function wireApproval() {
+  const acc = $('#acc'); if (acc) acc.oninput = () => (draft.acceptance = acc.value.split('\n'));
+  const note = $('#note'); if (note) note.oninput = () => (draft.note = note.value);
+  document.querySelectorAll('[data-t]').forEach((c) => (c.onchange = () => (c.checked ? draft.drop.delete(c.dataset.t) : draft.drop.add(c.dataset.t))));
+  const decide = async (approved) => {
+    const body = { approved, note: draft.note };
+    if (draft.stage === 'spec') body.acceptance = draft.acceptance.filter((x) => x.trim());
+    else body.drop = [...draft.drop];
+    try { await api(`/flows/${run.id}/decision`, { method: 'POST', body: JSON.stringify(body) }); toast(approved ? 'Approved' : 'Rejected'); }
+    catch (e) { toast(e.message, 5000); }
+  };
+  if ($('#ok')) $('#ok').onclick = () => decide(true);
+  if ($('#reject')) $('#reject').onclick = () => decide(false);
+}
+
+function gatesHtml() {
+  const list = gates(run);
+  if (!list.length) return '';
+  return `<div class="panel"><h3 class="side">Gates (code decides, not the model)</h3>${list.slice().reverse().map((e) => `<div class="gate ${e.data.passed ? 'ok' : 'no'}"><span class="k">${e.data.passed ? 'passed' : 'blocked'}</span>
+    <div>${esc(e.data.gate)}${e.data.task ? `<span class="tk">${esc(e.data.task)}</span>` : ''}${e.data.reasons.length ? `<ul>${e.data.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}</div></div>`).join('')}</div>`;
+}
+function tasksHtml() {
+  const plan = planOf(run); if (!plan) return '';
+  const done = new Set(run.events.filter((e) => e.agent === 'flow' && e.kind === 'task').map((e) => e.data.task));
+  const blocked = (run.result || {}).blocked || {}, active = gates(run).slice(-1)[0];
+  return `<div class="panel"><h3 class="side">Tasks</h3><table class="t"><tr><th>Task</th><th>Test first</th><th>Files</th><th>Status</th></tr>
+    ${plan.tasks.map((t) => { const st = done.has(t.id) ? 'done' : blocked.task === t.id ? 'blocked' : run.status === 'running' && active && active.data.task === t.id ? 'running' : 'pending';
+      return `<tr><td><b>${esc(t.id)}</b> ${esc(t.title)}</td><td><code>${esc(t.test.file)}</code></td><td><code>${esc(t.files.join(', '))}</code></td><td class="st-${st}">${st}</td></tr>`; }).join('')}</table></div>`;
+}
+function phasesHtml() {
+  const ph = Object.entries(run.phases || {}); if (!ph.length) return '';
+  const max = Math.max(...ph.map(([, p]) => p.input_tokens + p.output_tokens), 1);
+  return `<div class="panel"><h3 class="side">Cost by phase</h3><table class="t"><tr><th>Phase</th><th class="num">Tokens</th><th class="num">Skill tok</th><th class="num">Gates ✓/✗</th><th class="num">Retries</th><th class="num">Time</th></tr>
+    ${ph.map(([k, p]) => `<tr><td>${esc(k)}</td><td class="num">${fmt(p.input_tokens + p.output_tokens)}</td><td class="num">${fmt(p.skill_tokens)}</td><td class="num">${p.gates_passed}/${p.gates_failed}</td><td class="num">${p.retries}</td><td class="num">${p.seconds}s</td></tr>`).join('')}</table></div>`;
+}
+function resultHtml() {
+  const r = run.result || {};
+  if (run.status === 'blocked') { const b = r.blocked || {};
+    return `<div class="panel"><h3 class="side">Blocked</h3><p style="margin-top:0"><b>${esc(b.phase)}${b.task ? ' · ' + esc(b.task) : ''}</b>: a gate could not be satisfied, so nothing was written to your repository.</p>
+      <ul>${(b.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button id="again">↻ Run again</button></div></div>`; }
+  if (run.status === 'failed' || run.status === 'cancelled') return `<div class="panel"><h3 class="side">${run.status}</h3>${esc(r.error || '')}</div>`;
+  if (run.status !== 'done') return '';
+  const diff = (r.diff || '').split('\n').map((l) => l.startsWith('+') && !l.startsWith('+++') ? `<span class="add">${esc(l)}</span>` : l.startsWith('-') && !l.startsWith('---') ? `<span class="del">${esc(l)}</span>` : esc(l)).join('\n');
+  const notes = (r.review || {}).issues || [];
+  return `<div class="panel"><h3 class="side">Result</h3><div><span class="badge ok">tests passed (verified)</span><span class="badge ok">reviewed</span><span class="badge">${(r.tasks || []).length} tasks test-first</span></div>
+    <p>${esc(r.summary || '')}</p>${notes.length ? `<div class="faint">Reviewer notes: ${esc(notes.join('; '))}</div>` : ''}
+    <pre class="diff">${diff}</pre><div class="row"><button id="apply" class="go">Apply to working tree</button><button id="again">↻ Run again</button></div></div>`;
+}
+
+function render() {
+  if (!run) return showIntro();
+  $('#crumb').textContent = run.task;
+  const st = $('#status'), waiting = run.awaiting_approval; st.style.display = '';
+  st.textContent = waiting ? 'waiting for you' : run.status; st.className = `chip ${waiting ? 'waiting' : run.status}`;
+  $('#view').innerHTML = stepsHtml() + tilesHtml() + (waiting ? approvalHtml(waiting) : '') + resultHtml() + gatesHtml() + tasksHtml() + phasesHtml();
+  wireApproval();
+  if ($('#apply')) $('#apply').onclick = async () => { try { const r = await api(`/crews/${run.id}/apply`, { method: 'POST' }); toast(`Applied to ${r.files_modified.join(', ')}`); $('#apply').disabled = true; } catch (e) { toast(`Apply failed: ${e.message}`, 5000); } };
+  if ($('#again')) $('#again').onclick = () => start(run.task, run.repository_path, run.approve_plan);
+}
+function showIntro() {
+  $('#status').style.display = 'none'; $('#crumb').textContent = 'Flow';
+  $('#view').innerHTML = `<div class="panel empty"><h1>Spec first. Test first. <span class="gradtext">Gated.</span></h1>
+    <div>Each phase loads only its own short skill, and every step between phases is checked by code against real test results.</div>
+    <div class="flowline"><span>brainstorm</span><i>→</i><span>plan</span><i>→</i><span>red</span><i>→</i><span>green</span><i>→</i><span>review</span><i>→</i><span>finish</span></div>
+    <p style="margin-top:22px">A test that already passes is rejected. Editing the test to make it pass is rejected. A patch outside the task's files is rejected.<br>Blocked flows write nothing to your repository.</p></div>`;
+}
+async function refresh(id) {
+  const fresh = await api(`/flows/${id}`);
+  if (!run || run.id !== id) return;
+  run = fresh; render();
+}
+const later = (id) => { clearTimeout(timer); timer = setTimeout(() => refresh(id).catch(() => {}), 200); };
+
+async function follow(id) {
+  if (controller) controller.abort();
+  controller = new AbortController();
+  run = await api(`/flows/${id}`); render(); loadRuns();
+  if (run.status !== 'running') return;
+  let seq = run.events.length ? run.events[run.events.length - 1].seq : -1;
+  try {
+    const res = await fetch(`/crews/${id}/events?after=${seq}`, { headers: TOKEN ? { 'X-VoxCode-Token': TOKEN } : {}, signal: controller.signal });
+    const reader = res.body.getReader(), decoder = new TextDecoder(); let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buffer += decoder.decode(value, { stream: true }); let cut;
+      while ((cut = buffer.indexOf('\n\n')) !== -1) {
+        const block = buffer.slice(0, cut); buffer = buffer.slice(cut + 2);
+        if (!block.startsWith('data:')) continue;
+        const msg = JSON.parse(block.slice(5));
+        if (msg.type === 'event') later(id);
+        if (msg.type === 'end') { await refresh(id); loadRuns(); return; }
+      }
+    }
+  } catch (e) { if (e.name !== 'AbortError') toast(`Live updates stopped: ${e.message}`); }
+}
+async function loadRuns() {
+  try {
+    const items = await api('/flows');
+    $('#runs').innerHTML = items.length ? items.map((r) => `<a href="/flow/${r.id}" class="${run && run.id === r.id ? 'on' : ''}"><div class="t">${esc(r.task)}</div><div class="m">${esc(r.status)} · ${r.duration ?? 0}s · ${fmt(r.total_tokens)} tok</div></a>`).join('') : '<div class="faint">No flows yet.</div>';
+  } catch (e) { $('#runs').innerHTML = `<div class="faint">${esc(e.message)}</div>`; }
+}
+async function loadSkills() {
+  try {
+    skillInfo = await api('/flows/skills');
+    const max = Math.max(...skillInfo.skills.map((s) => s.tokens), 1);
+    $('#skills').innerHTML = skillInfo.skills.map((s) => `<div class="hbar" title="${esc(s.description)}"><span>${esc(s.name)}</span><span class="tr"><i style="width:${(100 * s.tokens) / max}%"></i></span><span class="n">${s.tokens}</span></div>`).join('')
+      + `<div class="faint" style="margin-top:8px;font-size:12px">Tokens per skill (estimate). Loading all of them in every call would cost ${fmt(skillInfo.always_on_tokens)}.</div>`;
+  } catch (e) { $('#skills').textContent = e.message; }
+}
+async function start(task, repo, approve) {
+  $('#go').disabled = true;
+  try {
+    const created = await api('/flows', { method: 'POST', body: JSON.stringify({ task, repository_path: repo, approve }) });
+    history.pushState({}, '', created.url); run = { id: created.id, task, status: 'running', events: [], phases: {}, result: {} }; render();
+    await follow(created.id);
+  } catch (e) { toast(e.message, 5000); } finally { $('#go').disabled = false; }
+}
+$('#go').onclick = () => {
+  const task = $('#task').value.trim(), repo = $('#repo').value.trim();
+  if (!task || !repo) { toast('Enter a task and a repository path'); return; }
+  window.vox.setRepo(repo); start(task, repo, $('#approve').checked);
+};
+$('#task').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#go').click(); });
+window.addEventListener('popstate', () => boot());
+function boot() {
+  $('#repo').value = window.vox.repo() || '';
+  const id = location.pathname.split('/')[2] || '';
+  loadSkills(); loadRuns();
+  if (id) follow(id).catch((e) => { $('#view').innerHTML = `<div class="panel empty">${esc(e.message)}</div>`; }); else { run = null; showIntro(); }
+}
+boot();
+</script>
+</body>
+</html>

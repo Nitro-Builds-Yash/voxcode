@@ -19,8 +19,8 @@ from urllib.parse import parse_qs
 
 from voxcode.config.settings import settings
 
-_PUBLIC_PATHS = ("/health", "/static/", "/favicon.ico", "/review/", "/crew/")
-_PUBLIC_EXACT = {"/", "/review", "/crew", "/search", "/map"}
+_PUBLIC_PATHS = ("/health", "/static/", "/favicon.ico", "/review/", "/crew/", "/flow/")
+_PUBLIC_EXACT = {"/", "/review", "/crew", "/flow", "/search", "/map"}
 
 
 class LocalSecurityMiddleware:

@@ -24,6 +24,20 @@ class Event:
 
 
 @dataclass
+class PhaseStats:
+    """What one workflow phase cost: model tokens, skill context, time and gate outcomes."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    calls: int = 0
+    skill_tokens: int = 0  # estimated tokens of skill text loaded into this phase's calls
+    seconds: float = 0.0
+    gates_passed: int = 0
+    gates_failed: int = 0
+    retries: int = 0
+
+
+@dataclass
 class AgentStats:
     input_tokens: int = 0
     output_tokens: int = 0
@@ -53,6 +67,9 @@ class Trace:
         self.created = time.time()
         self.events: list[Event] = []
         self.agents: dict[str, AgentStats] = {}
+        self.phase = ""
+        self.phases: dict[str, PhaseStats] = {}
+        self._phase_started = 0.0
         self.result: dict = {}
         self._lock = threading.Condition()
 
@@ -73,6 +90,40 @@ class Trace:
             self._lock.notify_all()
             return event
 
+    def set_phase(self, name: str) -> None:
+        """Mark the start of a workflow phase; time and tokens are booked to it until the next one."""
+        with self._lock:
+            self._close_phase()
+            self.phase, self._phase_started = name, time.time()
+            self.phases.setdefault(name, PhaseStats())
+
+    def _close_phase(self) -> None:
+        if self.phase:
+            self.phases[self.phase].seconds += time.time() - self._phase_started
+            self._phase_started = time.time()
+
+    def _current_phase(self) -> PhaseStats | None:
+        return self.phases.get(self.phase) if self.phase else None
+
+    def add_skill_tokens(self, tokens: int) -> None:
+        with self._lock:
+            stats = self._current_phase()
+            if stats:
+                stats.skill_tokens += tokens
+
+    def record_gate(self, passed: bool) -> None:
+        with self._lock:
+            stats = self._current_phase()
+            if stats:
+                stats.gates_passed += passed
+                stats.gates_failed += not passed
+
+    def record_retry(self) -> None:
+        with self._lock:
+            stats = self._current_phase()
+            if stats:
+                stats.retries += 1
+
     def add_usage(self, agent: str, model: str, input_tokens: int, output_tokens: int) -> None:
         from voxcode.generation.providers.types import Usage
         from voxcode.monitoring import Metrics
@@ -84,6 +135,11 @@ class Trace:
             stats.output_tokens += output_tokens
             stats.calls += 1
             stats.cost_usd += cost
+            phase = self._current_phase()
+            if phase:
+                phase.input_tokens += input_tokens
+                phase.output_tokens += output_tokens
+                phase.calls += 1
 
     @property
     def total_tokens(self) -> int:
@@ -91,6 +147,7 @@ class Trace:
 
     def finish(self, status: str, **result) -> None:
         with self._lock:
+            self._close_phase()
             self.status = status
             self.result.update(result)
             self._lock.notify_all()
@@ -144,6 +201,9 @@ class Trace:
                 "duration": round((self.events[-1].t if self.events else 0.0), 2),
                 "events": [asdict(e) for e in self.events],
                 "agents": {name: asdict(s) for name, s in self.agents.items()},
+                "phases": {
+                    name: {**asdict(s), "seconds": round(s.seconds, 2)} for name, s in self.phases.items()
+                },
                 "total_tokens": self.total_tokens,
                 "total_cost_usd": round(sum(s.cost_usd for s in self.agents.values()), 6),
                 "result": self.result,

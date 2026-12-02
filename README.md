@@ -19,6 +19,7 @@
   <a href="#integrations"><b>Integrations</b></a> &nbsp;•&nbsp;
   <a href="#how-it-works"><b>How it works</b></a> &nbsp;•&nbsp;
   <a href="#crew"><b>Agent crew</b></a> &nbsp;•&nbsp;
+  <a href="#flow"><b>Flow</b></a> &nbsp;•&nbsp;
   <a href="#explore"><b>Map & search</b></a> &nbsp;•&nbsp;
   <a href="#review"><b>Review</b></a> &nbsp;•&nbsp;
   <a href="#learning"><b>Learning</b></a> &nbsp;•&nbsp;
@@ -56,6 +57,7 @@ Open **http://127.0.0.1:8000** and press **Ctrl/⌘ K** for the command palette.
 |---|---|
 | `/` **Ask** | Talk or type to your code: streamed answers, patches, voice and tone |
 | `/crew` **Agent crew** | Hand a task to a team of agents and watch them work; `/crew/insights` for outcomes and spend |
+| `/flow` **Flow** | A gated, test-first workflow: spec, plan, then red, green and review for each task |
 | `/map` **Codebase map** | Explore the call graph, click any function to read and follow it |
 | `/search` **Search playground** | Compare keyword, semantic and hybrid search and see why each result ranks |
 | `/review` **Reviews** | Annotate and approve plans and patches before they run |
@@ -192,6 +194,44 @@ voxcode crew "how does the review store wait for a decision?" --repo .
 voxcode crew "add input validation to the /index route" --mode change --tests
 ```
 
+<a id="flow"></a>
+<p align="center"><img src="docs/assets/section-flow.svg" alt="Gated workflow" width="100%"></p>
+
+Flow turns a request into a change the way a careful engineer would: agree what "done" means, plan small tasks, write a failing test, make it pass, review. Run it with `voxcode flow run "…"` or on the `/flow` page.
+
+```mermaid
+flowchart LR
+  B[Brainstorm<br/>spec] -->|spec gate| P[Plan<br/>small tasks] -->|plan gate| S[Setup<br/>baseline green]
+  S --> RED[Red<br/>write the test] -->|must fail| GREEN[Green<br/>implement] -->|must pass| RV[Review<br/>vs the spec]
+  RV --> RED
+  RV -->|all tasks done| F[Final review<br/>full suite] --> D[Patch]
+```
+
+It follows the workflow popularised by [Superpowers](https://github.com/obra/superpowers) (spec first, small tasks, test-driven development, review before moving on), built on VoxCode's own pieces and changed in four ways:
+
+- **Gates are code, not prompts.** Between phases, plain code checks real results: a plan with placeholders, too many files per task or a dependency cycle is sent back; a new test that already passes is rejected; a test that fails with a syntax error is rejected; an implementation that edits the test, or any file outside the task, is rejected; "done" means the full suite ran and passed. A model cannot talk its way past a gate.
+- **Skills load one phase at a time.** Seven short skills (46 to 152 tokens each, 726 together, estimated) are loaded only into the calls of their own phase instead of sitting in every prompt. Each run records what it loaded against what loading everything would have cost.
+- **Measured.** Every phase reports its tokens, skill tokens, time, gates passed or blocked and retries (shown in the UI and at `/flows/stats`). `voxcode flow eval` runs the same small scenarios through Flow and through the crew with your model and judges the patches with hidden tests. It ships no numbers: run it and read your own.
+- **Any model, any agent.** It uses whatever provider VoxCode is configured with (OpenAI-compatible APIs, local models, Ollama). `voxcode flow export --format claude|agents|cursor` writes the same skills for Claude Code, AGENTS.md readers and Cursor, and `voxcode flow check plan plan.json` gives any harness the plan gate as a command (exit code 1 lists what to fix).
+
+Work happens in a scratch copy of your repo, committed task by task, so a failed attempt is rolled back and a blocked flow writes nothing to your repository. You can optionally approve (and edit) the spec and the plan before any code is written.
+
+<p align="center"><img src="docs/assets/flow-done.png" alt="Flow page: a finished run with the phase steps, gate log, tasks and cost by phase" width="100%"></p>
+
+<table><tr>
+<td width="50%"><img src="docs/assets/flow-approval.png" alt="Approving and editing the spec before the plan is written"><p align="center"><sub>Approve or edit the spec and plan</sub></p></td>
+<td width="50%"><img src="docs/assets/flow-blocked.png" alt="A blocked flow: the implementation never passed its test, so nothing was written"><p align="center"><sub>A blocked flow writes nothing to your repo</sub></p></td>
+</tr></table>
+
+```bash
+voxcode flow run "add a slugify() helper to textkit" --repo .
+voxcode flow run "..." --approve          # pause for you in the web UI
+voxcode flow skills                       # what each skill costs
+voxcode flow eval --modes flow,crew       # compare on examples/flow-evals with your model
+```
+
+Flow needs a repository with a runnable test suite that passes to start (it says so if not).
+
 <a id="explore"></a>
 <p align="center"><img src="docs/assets/section-explore.svg" alt="See your code" width="100%"></p>
 
@@ -287,6 +327,7 @@ voxcode/
 │   ├── api/              FastAPI routes, auth, SSE/WebSocket streaming
 │   ├── agent/            Q&A pipeline, planner, edit loop, tool agent, memory
 │   ├── crew/             multi-agent crew: roles, metering, live traces
+│   ├── flow/             gated test-first workflow: skills, gates, workspace, evals
 │   ├── codebase/         scanner, tree-sitter parser, chunker, indexer, call graphs, git history
 │   ├── retrieval/        BM25, embeddings, local TF-IDF/SVD, Qdrant, fusion, reranker
 │   ├── generation/       context builder, prompts, streaming LLM providers

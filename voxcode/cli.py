@@ -53,6 +53,26 @@ def build_parser() -> argparse.ArgumentParser:
     crew.add_argument("--mode", choices=["auto", "answer", "change"], default="auto")
     crew.add_argument("--tests", action="store_true", help="run tests against patches")
 
+    flow = sub.add_parser("flow", help="gated, test-first workflow (spec, plan, red, green, review)")
+    flow_sub = flow.add_subparsers(dest="flow_command", required=True)
+    flow_run = flow_sub.add_parser("run", help="run a change through the gated workflow")
+    flow_run.add_argument("task")
+    flow_run.add_argument("--repo", default=".")
+    flow_run.add_argument("--approve", action="store_true", help="pause for approval in the web UI")
+    flow_sub.add_parser("skills", help="list the skills and their token cost")
+    flow_export = flow_sub.add_parser("export", help="write the skills for another coding agent")
+    flow_export.add_argument("--format", choices=["claude", "agents", "cursor"], required=True)
+    flow_export.add_argument("--out", default=".")
+    flow_check = flow_sub.add_parser("check", help="run a gate on a JSON spec or plan (exit 1 if it fails)")
+    flow_check.add_argument("kind", choices=["spec", "plan"])
+    flow_check.add_argument("file")
+    flow_eval = flow_sub.add_parser("eval", help="compare flow and crew on small scenarios with your model")
+    flow_eval.add_argument("--scenarios", default="examples/flow-evals")
+    flow_eval.add_argument("--modes", default="flow,crew", help="comma separated: flow, crew")
+    flow_eval.add_argument("--repeat", type=int, default=1)
+    flow_eval.add_argument("--only", default="", help="comma separated scenario names")
+    flow_eval.add_argument("--out", default="", help="write the full results as JSON")
+
     evaluate = sub.add_parser("eval", help="retrieval or answer quality benchmark")
     evaluate.add_argument("--repo", default=".")
     evaluate.add_argument(
@@ -189,6 +209,69 @@ def _crew(args, parser) -> int:
     return 0 if trace.status == "done" else 1
 
 
+def _flow(args, parser) -> int:
+    import json
+
+    from voxcode.flow import export, gates, skills
+
+    if args.flow_command == "skills":
+        for item in skills.catalog():
+            print(f"{item['name']:<11} {item['phase']:<11} {item['tokens']:>4} tokens  {item['description']}")
+        print(
+            f"\nloaded one phase at a time; loading all of them every time would cost {skills.always_on_tokens()} tokens"
+        )
+        return 0
+    if args.flow_command == "export":
+        for path in export.export(args.format, Path(args.out)):
+            print(path)
+        return 0
+    if args.flow_command == "check":
+        try:
+            raw = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"voxcode: cannot read {args.file}: {exc}", file=sys.stderr)
+            return 2
+        if args.kind == "spec":
+            verdict = gates.check_spec(gates.normalize_spec(raw, ""))
+        else:
+            verdict = gates.check_plan(gates.normalize_plan(raw))
+        print(f"{args.kind}: {'passed' if verdict.passed else 'blocked'}")
+        for reason in verdict.reasons:
+            print(f"  - {reason}")
+        return 0 if verdict.passed else 1
+    if args.flow_command == "eval":
+        from voxcode.flow import evals
+
+        return evals.cli(args)
+    from voxcode.api.routes.flow import start_flow
+    from voxcode.crew.trace import trace_store
+
+    trace = start_flow(args.task, _repo(parser, args.repo), args.approve)
+    seq = -1
+    while True:
+        for event in trace.events_after(seq, timeout=1.0):
+            seq = event.seq
+            print(f"{event.t:6.1f}s  {event.agent:<12} {event.kind:<7} {event.text[:140]}")
+            if event.agent == "gate" and not event.data.get("passed"):
+                for reason in event.data.get("reasons", []):
+                    print(f"{'':>34}- {reason[:140]}")
+            if event.kind == "start" and event.agent == "you":
+                print(f"{'':>34}open /flow/{trace.id} to decide")
+        if trace.status != "running" and seq >= len(trace.events) - 1:
+            break
+    trace_store.save(trace)
+    result = trace.result
+    print()
+    if trace.status == "done":
+        print(result.get("summary", ""))
+        print(result["diff"])
+        print(f"\nApply it with: POST /crews/{trace.id}/apply (or open /flow/{trace.id})")
+    elif trace.status == "blocked":
+        print(f"Blocked: {result.get('error')}")
+    print(f"\n{trace.total_tokens:,} tokens · {trace.status} · run {trace.id}")
+    return 0 if trace.status == "done" else 1
+
+
 def _train_ranker(args, parser) -> int:
     import json
 
@@ -294,6 +377,7 @@ COMMANDS = {
     "ask": _query_command,
     "edit": _query_command,
     "crew": _crew,
+    "flow": _flow,
     "train-ranker": _train_ranker,
     "eval": _eval,
     "hook": _hook,
