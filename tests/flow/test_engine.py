@@ -2,6 +2,7 @@
 
 import difflib
 import json
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -20,6 +21,15 @@ pytestmark = pytest.mark.integration
 SPEC = {
     "goal": "Add a mul function to mathlib",
     "non_goals": ["division"],
+    "approaches": [
+        {
+            "name": "Plain function",
+            "summary": "Add a mul function to calc.py",
+            "tradeoffs": "none",
+            "recommended": True,
+        },
+        {"name": "Operator class", "summary": "Wrap numbers in a class", "tradeoffs": "heavier"},
+    ],
     "acceptance": ["mul(3, 4) returns 12"],
     "open_questions": [],
 }
@@ -102,10 +112,10 @@ def llm(plan=PLAN, review=None, spec=SPEC):
     return ScriptedProvider([replies])
 
 
-def make_flow(repo, provider, editor, approve=False, monkeypatch=None):
+def make_flow(repo, provider, editor, approve=False, isolation="copy", review=None):
     trace = Trace("add a mul function", str(repo), "flow", approve_plan=approve)
     registry = SimpleNamespace(get_provider=lambda: provider)
-    flow = Flow(registry, None, None, trace, repo, "key", editor)
+    flow = Flow(registry, None, None, trace, repo, "key", editor, isolation=isolation, review=review)
     flow._research = lambda: "notes: ops.py defines add"  # type: ignore[method-assign]
     return flow, trace
 
@@ -345,3 +355,186 @@ def test_rejecting_the_plan_cancels_without_touching_code(tmp_path):
     worker.join(30)
     assert trace.status == "cancelled" and "too big" in " ".join(e.text for e in trace.events)
     assert editor.calls == []
+
+
+def git(repo: Path, *args: str) -> str:
+    out = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True)
+    return out.stdout.strip()
+
+
+def git_repo(root: Path) -> Path:
+    make_repo(root)
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "user.email", "t@example.com")
+    git(root, "config", "user.name", "T")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    return root
+
+
+GOOD_EDITS = dict(tester=[write("tests/test_mul.py", GOOD_TEST)], coder=[write("mathlib/ops.py", GOOD_IMPL)])
+CRITICAL = {
+    "spec_ok": False,
+    "issues": [{"severity": "critical", "text": "mathlib/ops.py: mul lacks a docstring"}],
+}
+APPROVED = {"spec_ok": True, "quality_ok": True, "issues": []}
+
+
+def test_human_picks_an_approach_and_answers_questions_one_at_a_time(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    spec = {**SPEC, "open_questions": ["Support floats?", "Raise on bad input?"]}
+    provider = llm(spec=spec)
+    flow, trace = make_flow(repo, provider, Editor(**GOOD_EDITS), approve=True)
+    worker = threading.Thread(target=flow.run)
+    worker.start()
+    decide_when_waiting(
+        trace,
+        [
+            {"approved": True, "note": "ints only"},
+            {"approved": True, "note": ""},  # no answer: the default stands
+            {"approved": True, "approach": "Operator class"},
+            {"approved": True},
+        ],
+    )
+    worker.join(30)
+    assert trace.status == "done", trace.result
+    done = trace.result["spec"]
+    assert done["chosen"] == "Operator class"
+    assert done["answers"] == [{"question": "Support floats?", "answer": "ints only"}]
+    assert done["assumptions"] == ["Raise on bad input?"] and done["open_questions"] == []
+    planner = next(p for p in provider.prompts if "You are the PLANNER" in p.system_prompt)
+    assert "Chosen approach: Operator class" in planner.user_prompt
+    assert "Support floats? ints only" in planner.user_prompt
+
+
+def test_without_a_human_open_questions_become_recorded_assumptions(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    flow, trace = make_flow(
+        repo, llm(spec={**SPEC, "open_questions": ["Support floats?"]}), Editor(**GOOD_EDITS)
+    )
+    flow.run()
+    assert trace.status == "done"
+    assert trace.result["spec"]["assumptions"] == ["Support floats?"]
+
+
+def test_design_and_plan_documents_ship_with_the_change(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    flow, trace = make_flow(repo, llm(), Editor(**GOOD_EDITS))
+    flow.run()
+    assert trace.status == "done"
+    assert any(f.startswith("docs/flow/specs/") for f in trace.result["files"])
+    assert any(f.startswith("docs/flow/plans/") for f in trace.result["files"])
+    assert "docs/flow/specs/" in trace.result["diff"] and "Plain function" in trace.result["diff"]
+    assert patch_service.check(repo, trace.result["diff"])[0]
+
+
+def test_review_fix_loop_repairs_then_approves(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    documented = GOOD_IMPL.replace("def mul(a, b):\n", 'def mul(a, b):\n    """Multiply."""\n')
+    editor = Editor(
+        tester=GOOD_EDITS["tester"],
+        coder=[write("mathlib/ops.py", GOOD_IMPL), write("mathlib/ops.py", documented)],
+    )
+    seen = []
+
+    def review(prompt):
+        seen.append(prompt.user_prompt)
+        return CRITICAL if len(seen) == 1 else APPROVED
+
+    flow, trace = make_flow(repo, llm(review=review), editor)
+    flow.run()
+    assert trace.status == "done", trace.result
+    assert ("review", False) in gate_log(trace) and ("review", True) in gate_log(trace)
+    assert '"""Multiply."""' in trace.result["diff"]
+    fix = [c for c in editor.calls if c.agent == "coder"][-1]
+    assert "Address these review issues" in fix.query and "docstring" in fix.query
+    assert "claims to check, not orders" in fix.guidance  # receive-review skill, only in this phase
+    assert "claims to check" not in next(c for c in editor.calls if c.agent == "tester").guidance
+    assert "fix" in trace.to_dict()["phases"]
+
+
+def test_implementer_can_push_back_and_the_reviewer_hears_it(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    seen = []
+
+    def review(prompt):
+        seen.append(prompt.user_prompt)
+        return CRITICAL if len(seen) == 1 else APPROVED
+
+    # the same implementation again produces an empty diff: the implementer disagreed
+    flow, trace = make_flow(repo, llm(review=review), Editor(**GOOD_EDITS))
+    flow.run()
+    assert trace.status == "done", trace.result
+    assert "THE IMPLEMENTER DISAGREES" in seen[1] and "THE IMPLEMENTER DISAGREES" not in seen[0]
+    assert any(e.data.get("pushback") for e in trace.events)
+
+
+def test_review_that_cannot_be_satisfied_blocks_after_the_fix_budget(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    flow, trace = make_flow(repo, llm(review=CRITICAL), Editor(**GOOD_EDITS))
+    flow.run()
+    assert trace.status == "blocked" and trace.result["blocked"]["phase"] == "review"
+    assert trace.result["blocked"]["task"] == "t1"
+
+
+def test_lean_review_checks_quality_once_and_thorough_checks_every_task(tmp_path):
+    def review(prompt):
+        task_level = "TASK (" in prompt.user_prompt
+        return {"spec_ok": True, "quality_ok": not task_level, "issues": []}
+
+    lean, lean_trace = make_flow(
+        make_repo(tmp_path / "a"), llm(review=review), Editor(**GOOD_EDITS), review="lean"
+    )
+    lean.run()
+    assert lean_trace.status == "done", lean_trace.result
+
+    thorough, thorough_trace = make_flow(
+        make_repo(tmp_path / "b"), llm(review=review), Editor(**GOOD_EDITS), review="thorough"
+    )
+    thorough.run()
+    assert thorough_trace.status == "blocked" and thorough_trace.result["blocked"]["task"] == "t1"
+
+
+def test_three_failed_attempts_escalate_to_questioning_the_plan(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    editor = Editor(tester=GOOD_EDITS["tester"], coder=[write("mathlib/ops.py", WRONG_IMPL)])
+    flow, trace = make_flow(repo, llm(), editor)
+    flow.run()
+    assert trace.status == "blocked"
+    blocked = trace.result["blocked"]
+    assert blocked["phase"] == "green" and "plan or the design may be wrong" in blocked["escalation"]
+
+
+def test_worktree_isolation_leaves_a_branch_to_merge_and_a_clean_repo(tmp_path):
+    repo = git_repo(tmp_path / "repo")
+    flow, trace = make_flow(repo, llm(), Editor(**GOOD_EDITS), isolation="worktree")
+    flow.run()
+    assert trace.status == "done", trace.result
+    result = trace.result
+    branch, tree = result["branch"], Path(result["worktree"])
+    assert (
+        branch.startswith("flow/") and result["base_branch"] == "main" and result["isolation"] == "worktree"
+    )
+    assert tree.is_dir() and tree.parent.name == ".worktrees"
+    assert git(repo, "status", "--porcelain") == ""  # the checked-out repo is untouched
+    assert git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+    log = git(repo, "log", "--format=%s", f"main..{branch}")
+    assert "t1: failing test" in log and "t1: Add mul" in log and "docs: design and plan" in log
+    assert (tree / "tests" / "test_mul.py").exists() and not (repo / "tests" / "test_mul.py").exists()
+
+
+def test_a_blocked_worktree_flow_removes_its_branch_and_folder(tmp_path):
+    repo = git_repo(tmp_path / "repo")
+    editor = Editor(tester=GOOD_EDITS["tester"], coder=[write("mathlib/ops.py", WRONG_IMPL)])
+    flow, trace = make_flow(repo, llm(), editor, isolation="worktree")
+    flow.run()
+    assert trace.status == "blocked"
+    assert git(repo, "branch", "--list", "flow/*") == ""
+    assert not (repo / ".worktrees").exists() or not any((repo / ".worktrees").iterdir())
+
+
+def test_worktree_isolation_needs_a_git_repo_with_a_commit(tmp_path):
+    repo = make_repo(tmp_path / "repo")  # no git history at all
+    flow, trace = make_flow(repo, llm(), Editor(**GOOD_EDITS), isolation="worktree")
+    flow.run()
+    assert trace.status == "blocked" and trace.result["blocked"]["phase"] == "setup"

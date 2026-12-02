@@ -1,5 +1,4 @@
 import pytest
-
 from stacks.stack import Stack
 
 

@@ -71,3 +71,85 @@ def test_skills_and_export_commands(tmp_path, capsys):
     assert "red" in out and "tokens" in out
     cli.main(["flow", "export", "--format", "agents", "--out", str(tmp_path)])
     assert (tmp_path / "AGENTS.md").exists()
+
+
+def test_hook_is_merged_without_clobbering_settings_and_is_idempotent(tmp_path):
+    settings_file = tmp_path / ".claude" / "settings.json"
+    settings_file.parent.mkdir()
+    settings_file.write_text(
+        json.dumps(
+            {
+                "permissions": {"allow": ["Bash(ls)"]},
+                "hooks": {
+                    "SessionStart": [
+                        {"matcher": "startup", "hooks": [{"type": "command", "command": "echo hi"}]}
+                    ]
+                },
+            }
+        )
+    )
+    export.export("claude", tmp_path, hook=True)
+    export.export("claude", tmp_path, hook=True)
+    data = json.loads(settings_file.read_text())
+    assert data["permissions"] == {"allow": ["Bash(ls)"]}
+    groups = data["hooks"]["SessionStart"]
+    assert groups[0]["hooks"][0]["command"] == "echo hi"
+    ours = [g for g in groups if g["hooks"][0]["command"] == "voxcode flow bootstrap"]
+    assert len(ours) == 1 and ours[0]["matcher"] == "startup|resume|clear|compact"
+
+
+def test_hook_refuses_to_overwrite_a_broken_settings_file(tmp_path):
+    settings_file = tmp_path / ".claude" / "settings.json"
+    settings_file.parent.mkdir()
+    settings_file.write_text("{not json")
+    with pytest.raises(ValueError, match="not valid JSON"):
+        export.install_claude_hook(tmp_path)
+    assert settings_file.read_text() == "{not json"
+    with pytest.raises(ValueError, match="claude format"):
+        export.export("agents", tmp_path, hook=True)
+
+
+def test_bootstrap_is_a_short_overview_not_the_skills(capsys):
+    cli.main(["flow", "bootstrap"])
+    out = capsys.readouterr().out
+    assert "brainstorm" in out and "receive-review" in out and "ONLY the test" not in out
+    assert len(out) < 3000
+
+
+def test_skill_new_and_lint_commands(tmp_path, capsys):
+    cli.main(["flow", "skill", "new", "my-red", "--phase", "red", "--repo", str(tmp_path)])
+    target = tmp_path / ".voxcode" / "flow-skills" / "my-red.md"
+    assert target.exists()
+    with pytest.raises(SystemExit) as again:  # never overwrite
+        cli.main(["flow", "skill", "new", "my-red", "--phase", "red", "--repo", str(tmp_path)])
+    assert again.value.code == 2
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as untouched:  # the scaffold text must be replaced
+        cli.main(["flow", "skill", "lint", str(target.parent)])
+    assert untouched.value.code == 1 and "scaffold" in capsys.readouterr().out
+    target.write_text(
+        "---\nname: my-red\nphase: red\ndescription: Use when writing a failing test in this project\n---\nUse pytest fixtures.\n"
+    )
+    cli.main(["flow", "skill", "lint", str(target.parent)])
+    assert "ok  my-red.md" in capsys.readouterr().out
+    cli.main(["flow", "skill", "lint"])  # the built-in skills
+    assert "FIX" not in capsys.readouterr().out
+
+
+def test_diagnose_command_and_bundle(tmp_path, capsys, monkeypatch):
+    from voxcode.crew.trace import Trace, trace_store
+
+    monkeypatch.setattr(trace_store, "_root", tmp_path / "crew")
+    monkeypatch.setattr(trace_store, "_traces", {})
+    trace = Trace("do x", "/home/me/proj", "flow")
+    trace.finish("blocked", blocked={"phase": "green", "task": "t1", "reasons": ["tests fail"]})
+    trace_store.add(trace)
+    trace_store.save(trace)
+    bundle = tmp_path / "share.json"
+    cli.main(["flow", "diagnose", trace.id, "--bundle", str(bundle)])
+    out = capsys.readouterr().out
+    assert "Stopped at green (t1)" in out and "scrubbed" in out
+    assert json.loads(bundle.read_text())["repository"] == "proj"
+    with pytest.raises(SystemExit) as missing:
+        cli.main(["flow", "diagnose", "nope"])
+    assert missing.value.code == 2

@@ -16,6 +16,8 @@ from pydantic import BaseModel, Field
 from voxcode.api.pages import page
 from voxcode.core.repository import RepositoryPathError, resolve_repository_path
 from voxcode.crew.trace import Trace, trace_store
+from voxcode.flow import diagnose as diagnosis
+from voxcode.flow import finish as finishing
 from voxcode.flow import skills
 
 pages = APIRouter(include_in_schema=False)
@@ -32,6 +34,8 @@ class FlowRequest(BaseModel):
     task: str = Field(min_length=1, max_length=4000)
     repository_path: str
     approve: bool = False  # pause for approval of the spec, then of the plan
+    isolation: str = Field(default="copy", pattern="^(copy|worktree)$")
+    review: str | None = Field(default=None, pattern="^(lean|thorough)$")
 
 
 class FlowDecision(BaseModel):
@@ -39,9 +43,22 @@ class FlowDecision(BaseModel):
     note: str = Field(default="", max_length=2000)
     acceptance: list[str] | None = None  # edited acceptance criteria (spec stage)
     drop: list[str] | None = None  # task ids to remove (plan stage)
+    approach: str = Field(default="", max_length=200)  # chosen approach (spec stage)
 
 
-def start_flow(task: str, repo: Path, approve: bool = False, background: bool = True) -> Trace:
+class FinishRequest(BaseModel):
+    action: str = Field(pattern="^(merge|pr|keep|discard)$")
+    confirm: str = Field(default="", max_length=20)  # discard needs the word "discard"
+
+
+def start_flow(
+    task: str,
+    repo: Path,
+    approve: bool = False,
+    background: bool = True,
+    isolation: str = "copy",
+    review: str | None = None,
+) -> Trace:
     from voxcode.agent.runtime import runtime_cache
     from voxcode.api import services
     from voxcode.flow.engine import Flow
@@ -49,7 +66,16 @@ def start_flow(task: str, repo: Path, approve: bool = False, background: bool = 
     key = services.ensure_indexed(repo)
     trace = Trace(task, str(repo), "flow", approve_plan=approve)
     trace_store.add(trace)
-    flow = Flow(services.registry, services.memory(), runtime_cache, trace, repo, key)
+    flow = Flow(
+        services.registry,
+        services.memory(),
+        runtime_cache,
+        trace,
+        repo,
+        key,
+        isolation=isolation,
+        review=review,
+    )
 
     def run() -> None:
         flow.run()
@@ -68,7 +94,9 @@ async def create_flow(payload: FlowRequest) -> dict:
         repo = resolve_repository_path(payload.repository_path)
     except RepositoryPathError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    trace = await run_in_threadpool(start_flow, payload.task, repo, payload.approve)
+    trace = await run_in_threadpool(
+        start_flow, payload.task, repo, payload.approve, True, payload.isolation, payload.review
+    )
     return {"id": trace.id, "url": f"/flow/{trace.id}"}
 
 
@@ -151,3 +179,32 @@ def decide(run_id: str, payload: FlowDecision) -> dict:
     if trace is None or trace.mode != "flow" or not trace.decide(payload.model_dump()):
         raise HTTPException(status_code=409, detail="This flow is not waiting for a decision")
     return {"status": "approved" if payload.approved else "rejected"}
+
+
+def _finished_flow(run_id: str) -> dict:
+    data = trace_store.get(run_id)
+    if data is None or data.get("mode") != "flow":
+        raise HTTPException(status_code=404, detail="Flow run not found")
+    return data
+
+
+@router.post("/{run_id}/finish")
+def finish_flow(run_id: str, payload: FinishRequest) -> dict:
+    """Merge, open a pull request, keep, or (with the typed word) discard a worktree flow's branch."""
+    data = _finished_flow(run_id)
+    result = data.get("result") or {}
+    if data["status"] != "done" or not finishing.can_finish(result):
+        raise HTTPException(status_code=409, detail="This flow has no unfinished worktree branch")
+    try:
+        outcome = finishing.finish(data["repository_path"], result, payload.action, payload.confirm)
+    except finishing.FinishError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    trace_store.update_result(run_id, finished={"action": payload.action, **outcome})
+    return {"action": payload.action, **outcome}
+
+
+@router.get("/{run_id}/diagnosis")
+def flow_diagnosis(run_id: str, bundle: bool = False) -> dict:
+    """What went wrong or cost most in a run; `bundle` returns a scrubbed copy safe to share."""
+    data = _finished_flow(run_id)
+    return diagnosis.bundle(data) if bundle else diagnosis.diagnose(data)

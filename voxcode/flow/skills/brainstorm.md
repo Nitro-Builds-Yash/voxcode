@@ -1,12 +1,13 @@
 ---
 name: brainstorm
 phase: brainstorm
-description: Turn a vague request into an approved spec (goal, non-goals, acceptance criteria) before any code is planned.
+description: Turn a vague request into a design with approaches, scope and testable criteria before any code is planned.
 ---
-Do not plan or write code yet. Turn the request into a spec the team can verify.
+Do not plan or write code yet. Turn the request into a design the team can verify.
 
+- Read the research notes first. Never ask what they already answer.
+- Offer 2 or 3 real approaches, each with trade-offs, and mark one recommended. If only one fits, give one approach and say in why_one why the others do not.
 - State the goal in one sentence. Say what is NOT in scope (YAGNI).
 - Write 2 to 6 acceptance criteria. Each must be observable: a behaviour a test could check.
-- Use the research notes to name the files and functions involved. Do not invent names.
-- If something blocks a decision, list it under open_questions (at most 3). Otherwise leave it empty.
-- Prefer the smallest change that meets the criteria.
+- Ask a question only if the answer would change what gets built; otherwise state your default as an assumption. At most 3 open_questions, most important first.
+- Name files and functions from the notes. Do not invent names.

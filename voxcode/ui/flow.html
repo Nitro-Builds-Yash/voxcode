@@ -72,6 +72,8 @@
       <label for="repo">Repository</label>
       <input type="text" id="repo" placeholder="/path/to/repo">
       <label title="Pause after the spec and after the plan so you can edit or reject them"><input type="checkbox" id="approve"> Let me approve the spec and plan</label>
+      <label title="Work on a new git branch in .worktrees/. When it is done you choose: merge, open a pull request, keep it, or discard it"><input type="checkbox" id="worktree"> Use a git worktree (needs a git repo with a commit)</label>
+      <label title="Also check code quality on every task, not only once at the end. Slower and costs more tokens"><input type="checkbox" id="thorough"> Thorough review on every task</label>
       <button class="primary" id="go">Start the flow</button>
     </div>
     <div class="panel runs"><h3 class="side">Recent flows</h3><div id="runs"></div></div>
@@ -86,9 +88,9 @@ const $ = (s) => document.querySelector(s);
 const { esc, toast, api } = window.vox;
 const STEPS = ['brainstorm', 'plan', 'setup', 'red', 'green', 'review', 'finish'];
 const fmt = (n) => (n || 0).toLocaleString();
-let run = null, controller = null, draft = null, timer = null, skillInfo = null;
+let run = null, controller = null, draft = null, timer = null, skillInfo = null, diag = null, finishUi = { open: false, busy: false };
 
-const phaseOf = (r) => { const p = [...r.events].reverse().find((e) => e.agent === 'flow' && e.kind === 'phase'); return p ? (p.text === 'debug' ? 'green' : p.text) : ''; };
+const phaseOf = (r) => { const p = [...r.events].reverse().find((e) => e.agent === 'flow' && e.kind === 'phase'); return p ? (['debug', 'fix'].includes(p.text) ? 'green' : p.text) : ''; };
 const gates = (r) => r.events.filter((e) => e.agent === 'gate');
 const planOf = (r) => { const e = [...r.events].reverse().find((x) => x.agent === 'planner' && x.kind === 'result' && x.data.plan); return e ? e.data.plan : (r.result || {}).plan; };
 const specOf = (r) => { const e = [...r.events].reverse().find((x) => x.agent === 'brainstormer' && x.kind === 'result' && x.data.spec); return e ? e.data.spec : (r.result || {}).spec; };
@@ -96,7 +98,7 @@ const specOf = (r) => { const e = [...r.events].reverse().find((x) => x.agent ==
 function stepsHtml() {
   const now = phaseOf(run), blocked = (run.result || {}).blocked, idx = STEPS.indexOf(now);
   return `<div class="steps">${STEPS.map((s, i) => {
-    const g = Object.entries(run.phases || {}).filter(([k]) => k === s || (s === 'green' && k === 'debug'));
+    const g = Object.entries(run.phases || {}).filter(([k]) => k === s || (s === 'green' && (k === 'debug' || k === 'fix')));
     const passed = g.reduce((n, [, p]) => n + p.gates_passed, 0), failed = g.reduce((n, [, p]) => n + p.gates_failed, 0);
     const bad = blocked && (blocked.phase === s || (s === 'setup' && blocked.phase === 'baseline'));
     const cls = bad ? 'bad' : run.status === 'done' || i < idx ? 'done' : i === idx && run.status === 'running' ? 'now' : '';
@@ -118,12 +120,19 @@ function tilesHtml() {
 }
 
 function approvalHtml(a) {
-  if (!draft || draft.id !== run.id || draft.stage !== a.stage) draft = { id: run.id, stage: a.stage, acceptance: [...((a.spec || {}).acceptance || [])], drop: new Set(), note: '' };
+  const key = a.stage + (a.question || '');
+  if (!draft || draft.id !== run.id || draft.key !== key) draft = { id: run.id, key, stage: a.stage, acceptance: [...((a.spec || {}).acceptance || [])], drop: new Set(), note: '', approach: (a.spec || {}).chosen || '' };
+  if (a.stage === 'question') {
+    return `<div class="panel approve"><h3 class="side">Your call · a question that changes the build</h3><p style="margin-top:0"><b>${esc(a.question)}</b></p>
+      <label for="note">Your answer (leave it empty and the model's default is used, recorded as an assumption)</label><input type="text" id="note" value="${esc(draft.note)}">
+      <div class="row"><button class="go" id="ok">Send answer</button><button class="no" id="reject">Reject the flow</button></div></div>`;
+  }
   if (a.stage === 'spec') {
     const s = a.spec;
     return `<div class="panel approve"><h3 class="side">Your call · spec</h3><p style="margin-top:0"><b>${esc(s.goal)}</b></p>
       ${s.non_goals.length ? `<div class="faint">Not in scope: ${esc(s.non_goals.join('; '))}</div>` : ''}
-      ${s.open_questions.length ? `<div class="faint" style="margin-top:6px">Open questions: ${esc(s.open_questions.join('; '))}. Answer them in the note.</div>` : ''}
+      ${(s.approaches || []).length ? `<label>Approach</label>${s.approaches.map((x) => `<label class="task"><input type="radio" name="approach" value="${esc(x.name)}" ${draft.approach === x.name ? 'checked' : ''}><span><b>${esc(x.name)}${x.recommended ? ' · recommended' : ''}</b><small>${esc(x.summary)}</small>${x.tradeoffs ? `<small>trade-offs: ${esc(x.tradeoffs)}</small>` : ''}</span></label>`).join('')}` : ''}
+      ${(s.assumptions || []).length ? `<div class="faint" style="margin-top:6px">Assumed (you did not answer): ${esc(s.assumptions.join('; '))}</div>` : ''}
       <label for="acc">Acceptance criteria (one per line; each becomes a test)</label><textarea id="acc">${esc(draft.acceptance.join('\n'))}</textarea>
       <label for="note">Note (optional)</label><input type="text" id="note" value="${esc(draft.note)}">
       <div class="row"><button class="go" id="ok">Approve spec</button><button class="no" id="reject">Reject</button></div></div>`;
@@ -137,12 +146,13 @@ function approvalHtml(a) {
 }
 function wireApproval() {
   const acc = $('#acc'); if (acc) acc.oninput = () => (draft.acceptance = acc.value.split('\n'));
+  document.querySelectorAll('[name=approach]').forEach((r) => (r.onchange = () => (draft.approach = r.value)));
   const note = $('#note'); if (note) note.oninput = () => (draft.note = note.value);
   document.querySelectorAll('[data-t]').forEach((c) => (c.onchange = () => (c.checked ? draft.drop.delete(c.dataset.t) : draft.drop.add(c.dataset.t))));
   const decide = async (approved) => {
     const body = { approved, note: draft.note };
-    if (draft.stage === 'spec') body.acceptance = draft.acceptance.filter((x) => x.trim());
-    else body.drop = [...draft.drop];
+    if (draft.stage === 'spec') { body.acceptance = draft.acceptance.filter((x) => x.trim()); body.approach = draft.approach; }
+    else if (draft.stage === 'plan') body.drop = [...draft.drop];
     try { await api(`/flows/${run.id}/decision`, { method: 'POST', body: JSON.stringify(body) }); toast(approved ? 'Approved' : 'Rejected'); }
     catch (e) { toast(e.message, 5000); }
   };
@@ -170,18 +180,50 @@ function phasesHtml() {
   return `<div class="panel"><h3 class="side">Cost by phase</h3><table class="t"><tr><th>Phase</th><th class="num">Tokens</th><th class="num">Skill tok</th><th class="num">Gates ✓/✗</th><th class="num">Retries</th><th class="num">Time</th></tr>
     ${ph.map(([k, p]) => `<tr><td>${esc(k)}</td><td class="num">${fmt(p.input_tokens + p.output_tokens)}</td><td class="num">${fmt(p.skill_tokens)}</td><td class="num">${p.gates_passed}/${p.gates_failed}</td><td class="num">${p.retries}</td><td class="num">${p.seconds}s</td></tr>`).join('')}</table></div>`;
 }
+const BAD_FINISH = { merge: 'Merged', pr: 'Pull request opened', keep: 'Kept', discard: 'Discarded' };
+function finishHtml(r) {
+  if (r.finished) {
+    const f = r.finished;
+    return `<div class="row"><span class="badge ok">${esc(BAD_FINISH[f.action] || f.action)}</span>${f.into ? `<span class="faint">into ${esc(f.into)}</span>` : ''}${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a>` : ''}${f.action === 'keep' ? `<span class="faint">branch <code>${esc(f.branch)}</code> in <code>${esc(f.worktree)}</code></span>` : ''}</div>`;
+  }
+  const off = finishUi.busy ? 'disabled' : '';
+  return `<div class="faint" style="margin-top:12px">Branch <code>${esc(r.branch)}</code>${r.dirty ? ' (your working tree had uncommitted changes; they are not in it)' : ''}. Choose how to finish:</div>
+    <div class="row"><button class="go" data-fin="merge" ${off}>Merge into ${esc(r.base_branch)}</button><button data-fin="pr" ${off}>Open a pull request</button><button data-fin="keep" ${off}>Keep the branch</button>
+    <button class="no" id="discard-open" ${off}>Discard…</button></div>
+    ${finishUi.open ? `<div class="row"><input type="text" id="discard-word" placeholder='type "discard" to delete the branch and its commits' style="min-width:280px"><button class="no" id="discard-go" disabled>Delete the branch</button></div>` : ''}
+    ${finishUi.error ? `<div class="faint" style="color:var(--red);white-space:pre-wrap">${esc(finishUi.error)}</div>` : ''}`;
+}
 function resultHtml() {
   const r = run.result || {};
   if (run.status === 'blocked') { const b = r.blocked || {};
+    const found = diag && diag.run === run.id ? diag.findings : [];
     return `<div class="panel"><h3 class="side">Blocked</h3><p style="margin-top:0"><b>${esc(b.phase)}${b.task ? ' · ' + esc(b.task) : ''}</b>: a gate could not be satisfied, so nothing was written to your repository.</p>
-      <ul>${(b.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button id="again">↻ Run again</button></div></div>`; }
+      <ul>${(b.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${b.escalation ? `<div class="panel approve" style="margin:8px 0"><b>Stop patching.</b> ${esc(b.escalation)}</div>` : ''}
+      ${found.length ? `<h3 class="side" style="margin-top:12px">Diagnosis</h3><ul>${found.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <div class="row"><button id="again">↻ Run again</button><a href="/flows/${esc(run.id)}/diagnosis?bundle=true" target="_blank" rel="noopener" class="faint">Scrubbed copy to share</a></div></div>`; }
   if (run.status === 'failed' || run.status === 'cancelled') return `<div class="panel"><h3 class="side">${run.status}</h3>${esc(r.error || '')}</div>`;
   if (run.status !== 'done') return '';
   const diff = (r.diff || '').split('\n').map((l) => l.startsWith('+') && !l.startsWith('+++') ? `<span class="add">${esc(l)}</span>` : l.startsWith('-') && !l.startsWith('---') ? `<span class="del">${esc(l)}</span>` : esc(l)).join('\n');
   const notes = (r.review || {}).issues || [];
-  return `<div class="panel"><h3 class="side">Result</h3><div><span class="badge ok">tests passed (verified)</span><span class="badge ok">reviewed</span><span class="badge">${(r.tasks || []).length} tasks test-first</span></div>
-    <p>${esc(r.summary || '')}</p>${notes.length ? `<div class="faint">Reviewer notes: ${esc(notes.join('; '))}</div>` : ''}
-    <pre class="diff">${diff}</pre><div class="row"><button id="apply" class="go">Apply to working tree</button><button id="again">↻ Run again</button></div></div>`;
+  const assumed = (r.spec || {}).assumptions || [];
+  const actions = r.branch ? finishHtml(r) : '<div class="row"><button id="apply" class="go">Apply to working tree</button><button id="again">↻ Run again</button></div>';
+  return `<div class="panel"><h3 class="side">Result</h3><div><span class="badge ok">tests passed (verified)</span><span class="badge ok">reviewed</span><span class="badge">${(r.tasks || []).length} task${(r.tasks || []).length === 1 ? '' : 's'} test-first</span>${r.branch ? '<span class="badge">on a git branch</span>' : ''}</div>
+    <p>${esc(r.summary || '')}</p>${notes.length ? `<div class="faint">Reviewer notes: ${esc(notes.join('; '))}</div>` : ''}${assumed.length ? `<div class="faint">Assumed, not confirmed: ${esc(assumed.join('; '))}</div>` : ''}
+    <div class="faint">Design and plan are written to <code>docs/flow/</code> in the change.</div>
+    <pre class="diff">${diff}</pre>${actions}</div>`;
+}
+async function finishRun(action, confirm) {
+  finishUi.busy = true; finishUi.error = ''; render();
+  try {
+    const out = await api(`/flows/${run.id}/finish`, { method: 'POST', body: JSON.stringify({ action, confirm: confirm || '' }) });
+    run.result = { ...run.result, finished: out }; finishUi.open = false; toast(BAD_FINISH[action] || 'Done');
+  } catch (e) { finishUi.error = e.message; }
+  finishUi.busy = false; render();
+}
+async function loadDiagnosis() {
+  if (!run || run.status !== 'blocked' || (diag && diag.run === run.id)) return;
+  try { diag = await api(`/flows/${run.id}/diagnosis`); render(); } catch (e) { /* the block reasons are already shown */ }
 }
 
 function render() {
@@ -193,6 +235,11 @@ function render() {
   wireApproval();
   if ($('#apply')) $('#apply').onclick = async () => { try { const r = await api(`/crews/${run.id}/apply`, { method: 'POST' }); toast(`Applied to ${r.files_modified.join(', ')}`); $('#apply').disabled = true; } catch (e) { toast(`Apply failed: ${e.message}`, 5000); } };
   if ($('#again')) $('#again').onclick = () => start(run.task, run.repository_path, run.approve_plan);
+  document.querySelectorAll('[data-fin]').forEach((b) => (b.onclick = () => finishRun(b.dataset.fin)));
+  if ($('#discard-open')) $('#discard-open').onclick = () => { finishUi.open = true; render(); };
+  const word = $('#discard-word');
+  if (word) { word.oninput = () => ($('#discard-go').disabled = word.value.trim() !== 'discard'); $('#discard-go').onclick = () => finishRun('discard', word.value.trim()); }
+  loadDiagnosis();
 }
 function showIntro() {
   $('#status').style.display = 'none'; $('#crumb').textContent = 'Flow';
@@ -245,9 +292,10 @@ async function loadSkills() {
   } catch (e) { $('#skills').textContent = e.message; }
 }
 async function start(task, repo, approve) {
+  diag = null; finishUi = { open: false, busy: false };
   $('#go').disabled = true;
   try {
-    const created = await api('/flows', { method: 'POST', body: JSON.stringify({ task, repository_path: repo, approve }) });
+    const created = await api('/flows', { method: 'POST', body: JSON.stringify({ task, repository_path: repo, approve, isolation: $('#worktree').checked ? 'worktree' : 'copy', review: $('#thorough').checked ? 'thorough' : undefined }) });
     history.pushState({}, '', created.url); run = { id: created.id, task, status: 'running', events: [], phases: {}, result: {} }; render();
     await follow(created.id);
   } catch (e) { toast(e.message, 5000); } finally { $('#go').disabled = false; }

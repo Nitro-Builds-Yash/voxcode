@@ -241,6 +241,22 @@ class TraceStore:
             return json.loads(path.read_text())
         return None
 
+    def update_result(self, trace_id: str, **fields) -> bool:
+        """Add fields to a saved run's result (live or on disk); False if the run does not exist."""
+        trace = self._traces.get(trace_id)
+        if trace is not None:
+            with trace._lock:
+                trace.result.update(fields)
+            self.save(trace)
+            return True
+        path = self.root / f"{trace_id}.json"
+        if re.fullmatch(r"[a-f0-9]{12}", trace_id) and path.exists():
+            data = json.loads(path.read_text())
+            data.setdefault("result", {}).update(fields)
+            path.write_text(json.dumps(data, indent=1))
+            return True
+        return False
+
     def live(self, trace_id: str) -> Trace | None:
         return self._traces.get(trace_id)
 

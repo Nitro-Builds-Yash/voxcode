@@ -164,3 +164,6 @@ Set `VOXCODE_NO_BROWSER=1` to print review URLs instead of opening a browser. SS
 | `FLOW_TASK_RETRIES` | `2` | Extra attempts for a task's test or implementation step before the flow blocks. |
 | `FLOW_REPAIRS` | `2` | Times a spec or plan that fails its gate goes back to the model. |
 | `FLOW_MAX_TOKENS` | `400000` | Token budget for one flow run. |
+| `FLOW_REVIEW` | `lean` | `lean`: spec check per task, spec and quality once at the end. `thorough`: spec and quality on every task too. A single run can choose with `review`. |
+| `FLOW_REVIEW_FIXES` | `1` | Fix rounds after a blocking review before the flow stops. |
+| `FLOW_WRITE_DOCS` | `true` | Add the design and plan documents under `docs/flow/` to the patch. |

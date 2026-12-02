@@ -201,7 +201,7 @@ Flow turns a request into a change the way a careful engineer would: agree what 
 
 ```mermaid
 flowchart LR
-  B[Brainstorm<br/>spec] -->|spec gate| P[Plan<br/>small tasks] -->|plan gate| S[Setup<br/>baseline green]
+  B[Brainstorm<br/>approaches, spec] -->|spec gate| P[Plan<br/>small tasks] -->|plan gate| S[Setup<br/>baseline green]
   S --> RED[Red<br/>write the test] -->|must fail| GREEN[Green<br/>implement] -->|must pass| RV[Review<br/>vs the spec]
   RV --> RED
   RV -->|all tasks done| F[Final review<br/>full suite] --> D[Patch]
@@ -210,11 +210,23 @@ flowchart LR
 It follows the workflow popularised by [Superpowers](https://github.com/obra/superpowers) (spec first, small tasks, test-driven development, review before moving on), built on VoxCode's own pieces and changed in four ways:
 
 - **Gates are code, not prompts.** Between phases, plain code checks real results: a plan with placeholders, too many files per task or a dependency cycle is sent back; a new test that already passes is rejected; a test that fails with a syntax error is rejected; an implementation that edits the test, or any file outside the task, is rejected; "done" means the full suite ran and passed. A model cannot talk its way past a gate.
-- **Skills load one phase at a time.** Seven short skills (46 to 152 tokens each, 726 together, estimated) are loaded only into the calls of their own phase instead of sitting in every prompt. Each run records what it loaded against what loading everything would have cost.
+- **Skills load one phase at a time.** Eight short skills (63 to 174 tokens each, 957 together, estimated) are loaded only into the calls of their own phase instead of sitting in every prompt. Each run records what it loaded against what loading everything would have cost.
 - **Measured.** Every phase reports its tokens, skill tokens, time, gates passed or blocked and retries (shown in the UI and at `/flows/stats`). `voxcode flow eval` runs the same small scenarios through Flow and through the crew with your model and judges the patches with hidden tests. It ships no numbers: run it and read your own.
 - **Any model, any agent.** It uses whatever provider VoxCode is configured with (OpenAI-compatible APIs, local models, Ollama). `voxcode flow export --format claude|agents|cursor` writes the same skills for Claude Code, AGENTS.md readers and Cursor, and `voxcode flow check plan plan.json` gives any harness the plan gate as a command (exit code 1 lists what to fix).
 
 Work happens in a scratch copy of your repo, committed task by task, so a failed attempt is rolled back and a blocked flow writes nothing to your repository. You can optionally approve (and edit) the spec and the plan before any code is written.
+
+**The rest of the Superpowers workflow**
+
+- **Brainstorm like a design review.** The spec offers two or three approaches with trade-offs and a recommendation (one approach needs a stated reason). With approval on you pick one and answer the model's open questions one at a time; without it, unanswered questions are recorded as assumptions and shown in the result.
+- **Design and plan documents.** Each finished change includes `docs/flow/specs/<date>-<slug>-design.md` and `docs/flow/plans/<date>-<slug>-plan.md` (turn off with `FLOW_WRITE_DOCS=false`).
+- **A git worktree per flow.** `--worktree` builds on a new branch in `.worktrees/` and leaves your checked-out repo untouched. When it is done you choose: **merge** (tests re-run in the worktree before and in your repo after; a failure undoes the merge), **open a pull request**, **keep** the branch, or **discard** it (only after typing the word `discard`).
+- **Two-stage review with fixes.** Each task is checked against its spec; the whole change is checked for spec and quality at the end (`--review thorough` also checks quality on every task). A blocking review gets one fix round. The implementer treats issues as claims to verify: it may push back with an empty change and the reviewer then re-weighs, and it may not edit tests to make a review pass.
+- **Systematic debugging.** After two failed attempts a debugging step finds the root cause first. After three, Flow stops and says the plan or the design may be wrong, instead of patching again. `voxcode flow diagnose RUN` explains where a run stopped or spent its tokens, and `--bundle FILE` writes a copy with no code, diffs or test output to share.
+- **Your own skills.** `voxcode flow skill new NAME --phase red` creates `.voxcode/flow-skills/NAME.md`; a project skill replaces the built-in one for its phase, and `voxcode flow skill lint` checks name, phase, description, a token budget and leftover placeholders.
+- **Hooks and tools for other agents.** `voxcode flow export --format claude --hook` also adds a `SessionStart` hook that runs `voxcode flow bootstrap` (a short overview, not the skills). The MCP server exposes `flow_skills`, `flow_skill` and `flow_check`.
+
+**Not included:** running tasks in parallel with separate agents, implementer statuses such as `DONE_WITH_CONCERNS` or `NEEDS_CONTEXT`, a resumable run ledger, and Superpowers' browser visual companion. Flow runs tasks one at a time, and a blocked run starts over.
 
 <p align="center"><img src="docs/assets/flow-done.png" alt="Flow page: a finished run with the phase steps, gate log, tasks and cost by phase" width="100%"></p>
 
@@ -226,6 +238,9 @@ Work happens in a scratch copy of your repo, committed task by task, so a failed
 ```bash
 voxcode flow run "add a slugify() helper to textkit" --repo .
 voxcode flow run "..." --approve          # pause for you in the web UI
+voxcode flow run "..." --worktree         # work on a branch; then: voxcode flow finish RUN merge|pr|keep
+voxcode flow diagnose [RUN]               # why it stopped, what it cost
+voxcode flow skill new my-red --phase red # a project skill (then: voxcode flow skill lint .voxcode/flow-skills)
 voxcode flow skills                       # what each skill costs
 voxcode flow eval --modes flow,crew       # compare on examples/flow-evals with your model
 ```

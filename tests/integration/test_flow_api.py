@@ -5,7 +5,7 @@ import time
 import pytest
 
 from tests.conftest import ScriptedProvider
-from tests.flow.test_engine import GOOD_IMPL, GOOD_TEST, Editor, llm, make_repo, write
+from tests.flow.test_engine import GOOD_IMPL, GOOD_TEST, Editor, git, git_repo, llm, make_repo, write
 from voxcode.api import services
 from voxcode.config.settings import settings
 from voxcode.flow.engine import Flow
@@ -109,3 +109,59 @@ def test_approval_over_http(client, tmp_path):
     assert wait_for(lambda d: (d["awaiting_approval"] or {}).get("stage") == "plan")
     assert client.post(f"/flows/{run_id}/decision", json={"approved": True}).status_code == 200
     assert wait_for(lambda d: d["status"] != "running")["status"] == "done"
+
+
+def test_worktree_flow_can_be_kept_once_and_then_is_closed(client, tmp_path):
+    repo = git_repo(tmp_path / "repo")
+    trace = run_flow(repo, isolation="worktree")
+    run = client.get(f"/flows/{trace.id}").json()
+    assert run["status"] == "done" and run["result"]["branch"].startswith("flow/")
+    kept = client.post(f"/flows/{trace.id}/finish", json={"action": "keep"})
+    assert kept.status_code == 200 and kept.json()["branch"] == run["result"]["branch"]
+    assert client.get(f"/flows/{trace.id}").json()["result"]["finished"]["action"] == "keep"
+    assert client.post(f"/flows/{trace.id}/finish", json={"action": "merge"}).status_code == 409
+
+
+def test_worktree_flow_merges_through_the_api(client, tmp_path):
+    repo = git_repo(tmp_path / "repo")
+    trace = run_flow(repo, isolation="worktree")
+    merged = client.post(f"/flows/{trace.id}/finish", json={"action": "merge"})
+    assert merged.status_code == 200, merged.text
+    assert "def mul" in (repo / "mathlib" / "ops.py").read_text()
+    assert git(repo, "branch", "--list", "flow/*") == ""
+
+
+def test_discard_over_the_api_needs_the_typed_word(client, tmp_path):
+    repo = git_repo(tmp_path / "repo")
+    trace = run_flow(repo, isolation="worktree")
+    branch = client.get(f"/flows/{trace.id}").json()["result"]["branch"]
+    assert client.post(f"/flows/{trace.id}/finish", json={"action": "discard"}).status_code == 400
+    assert git(repo, "branch", "--list", branch)  # still there
+    assert (
+        client.post(f"/flows/{trace.id}/finish", json={"action": "discard", "confirm": "discard"}).status_code
+        == 200
+    )
+    assert git(repo, "branch", "--list", "flow/*") == ""
+    assert client.post(f"/flows/{trace.id}/finish", json={"action": "bogus"}).status_code == 422
+
+
+def test_copy_flows_have_nothing_to_finish(client, tmp_path):
+    trace = run_flow(make_repo(tmp_path / "repo"))
+    assert client.post(f"/flows/{trace.id}/finish", json={"action": "keep"}).status_code == 409
+    assert client.post("/flows/nope/finish", json={"action": "keep"}).status_code == 404
+
+
+def test_diagnosis_and_scrubbed_bundle(client, tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    trace = run_flow(repo)
+    found = client.get(f"/flows/{trace.id}/diagnosis").json()
+    assert found["run"] == trace.id and found["findings"]
+    shared = client.get(f"/flows/{trace.id}/diagnosis", params={"bundle": True}).json()
+    assert shared["repository"] == "repo" and str(tmp_path) not in str(shared)
+    assert "diff" not in shared and client.get("/flows/nope/diagnosis").status_code == 404
+
+
+def test_flow_request_validates_isolation_and_review(client, tmp_path):
+    body = {"task": "x", "repository_path": str(make_repo(tmp_path / "repo"))}
+    assert client.post("/flows", json={**body, "isolation": "docker"}).status_code == 422
+    assert client.post("/flows", json={**body, "review": "paranoid"}).status_code == 422

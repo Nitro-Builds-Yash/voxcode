@@ -48,11 +48,33 @@ def _safe_path(path: str) -> bool:
 # ---------------------------------------------------------------- spec
 
 
+def _approaches(value) -> list[dict]:
+    items = []
+    for item in value if isinstance(value, list) else []:
+        if isinstance(item, dict):
+            items.append(
+                {
+                    "name": str(item.get("name") or "").strip(),
+                    "summary": str(item.get("summary") or "").strip(),
+                    "tradeoffs": str(item.get("tradeoffs") or "").strip(),
+                    "recommended": bool(item.get("recommended")),
+                }
+            )
+    return items
+
+
 def normalize_spec(raw: dict | None, task: str) -> dict:
     raw = raw or {}
+    approaches = _approaches(raw.get("approaches"))
+    chosen = next(
+        (a["name"] for a in approaches if a["recommended"]), approaches[0]["name"] if approaches else ""
+    )
     return {
         "goal": str(raw.get("goal") or "").strip(),
         "non_goals": _clean_list(raw.get("non_goals")),
+        "approaches": approaches,
+        "why_one": str(raw.get("why_one") or "").strip(),
+        "chosen": chosen,
         "acceptance": _clean_list(raw.get("acceptance")),
         "open_questions": _clean_list(raw.get("open_questions"))[:3],
         "task": task,
@@ -70,6 +92,19 @@ def check_spec(spec: dict) -> GateResult:
     for item in spec["acceptance"]:
         if len(item) < 8 or _PLACEHOLDER.search(item):
             reasons.append(f"Acceptance criterion is vague or a placeholder: {item!r}")
+    approaches = spec.get("approaches") or []
+    if not approaches:
+        reasons.append(
+            "Offer 2 or 3 approaches with trade-offs (or one, with why_one saying why the others do not fit)."
+        )
+    elif len(approaches) > 4:
+        reasons.append("Too many approaches (max 4): pick the real candidates.")
+    elif len(approaches) == 1 and len(spec.get("why_one") or "") < 15:
+        reasons.append("Only one approach: say in why_one why the alternatives do not fit.")
+    for a in approaches:
+        if not a["name"] or len(a["summary"]) < 10:
+            reasons.append("Every approach needs a name and a summary.")
+            break
     return GateResult("spec", not reasons, reasons)
 
 
@@ -229,13 +264,22 @@ def normalize_review(raw: dict | None) -> dict:
             severity, text = "important", str(item).strip()
         if text:
             issues.append({"severity": severity if severity in SEVERITIES else "important", "text": text})
-    spec_ok = raw.get("spec_ok")
-    return {"spec_ok": True if spec_ok is None else bool(spec_ok), "issues": issues}
+    spec_ok, quality_ok = raw.get("spec_ok"), raw.get("quality_ok")
+    return {
+        "spec_ok": True if spec_ok is None else bool(spec_ok),
+        "quality_ok": True if quality_ok is None else bool(quality_ok),
+        "issues": issues,
+    }
 
 
-def check_review(review: dict) -> GateResult:
-    """Critical issues, or a failed spec check, block progress; the rest is reported."""
+def check_review(review: dict, require_quality: bool = False) -> GateResult:
+    """Critical issues, or a failed verdict, block progress; the rest is reported.
+
+    With require_quality both verdicts (spec compliance and code quality) must be good.
+    """
     reasons = [i["text"] for i in review["issues"] if i["severity"] == "critical"]
+    if require_quality and not review.get("quality_ok", True) and not reasons:
+        reasons.append("The patch does not meet the code quality bar.")
     if not review["spec_ok"]:
         reasons.insert(0, "The patch does not match the task or acceptance criteria.")
     return GateResult("review", not reasons, reasons)

@@ -22,12 +22,28 @@ def report(passed, output="", timed_out=False):
 
 
 def test_spec_needs_goal_and_testable_criteria():
-    ok = gates.normalize_spec({"goal": "Add a mul function", "acceptance": ["mul(3, 4) returns 12"]}, "t")
+    ok = gates.normalize_spec(
+        {
+            "goal": "Add a mul function",
+            "approaches": [{"name": "Plain", "summary": "A plain function in calc.py"}],
+            "why_one": "A class would be overkill for one operation",
+            "acceptance": ["mul(3, 4) returns 12"],
+        },
+        "t",
+    )
     assert gates.check_spec(ok).passed
     empty = gates.normalize_spec({"goal": "x"}, "t")
     result = gates.check_spec(empty)
-    assert not result.passed and len(result.reasons) == 2
-    vague = gates.normalize_spec({"goal": "Add a mul function", "acceptance": ["works as needed"]}, "t")
+    assert not result.passed and len(result.reasons) == 3
+    vague = gates.normalize_spec(
+        {
+            "goal": "Add a mul function",
+            "approaches": [{"name": "Plain", "summary": "A plain function in calc.py"}],
+            "why_one": "A class would be overkill for one operation",
+            "acceptance": ["works as needed"],
+        },
+        "t",
+    )
     assert not gates.check_spec(vague).passed
 
 
@@ -104,7 +120,7 @@ def test_review_gate_blocks_only_on_critical_or_spec_failure():
 
 
 def test_skills_load_one_phase_at_a_time():
-    assert {"brainstorm", "plan", "red", "green", "review", "debug", "finish"} <= {
+    assert {"brainstorm", "plan", "red", "green", "review", "debug", "fix", "finish"} <= {
         s["phase"] for s in skills.catalog()
     }
     assert "ONLY the test" in skills.for_phase("red").body
@@ -112,3 +128,70 @@ def test_skills_load_one_phase_at_a_time():
     assert skills.for_phase("nope") is None
     biggest = max(s["tokens"] for s in skills.catalog())
     assert biggest < skills.always_on_tokens() / 3  # one phase costs a fraction of loading all of them
+
+
+def _spec(**over):
+    base = {
+        "goal": "Add a mul function",
+        "approaches": [
+            {"name": "Plain", "summary": "A plain function in calc.py", "recommended": True},
+            {"name": "Class", "summary": "Wrap numbers in a class"},
+        ],
+        "acceptance": ["mul(3, 4) returns 12"],
+    }
+    return gates.normalize_spec({**base, **over}, "t")
+
+
+def test_spec_gate_wants_approaches_and_picks_the_recommended_one():
+    spec = _spec()
+    assert gates.check_spec(spec).passed and spec["chosen"] == "Plain"
+    assert _spec(approaches=[])["chosen"] == ""
+    assert not gates.check_spec(_spec(approaches=[])).passed
+    single = [{"name": "Plain", "summary": "A plain function in calc.py"}]
+    assert not gates.check_spec(_spec(approaches=single)).passed  # one approach needs a reason
+    assert gates.check_spec(_spec(approaches=single, why_one="Anything else is overkill here")).passed
+    too_many = [{"name": f"A{i}", "summary": "some approach summary"} for i in range(5)]
+    assert not gates.check_spec(_spec(approaches=too_many)).passed
+
+
+def test_review_gate_quality_verdict_only_blocks_when_required():
+    review = gates.normalize_review({"spec_ok": True, "quality_ok": False, "issues": []})
+    assert gates.check_review(review).passed
+    assert not gates.check_review(review, require_quality=True).passed
+
+
+def test_every_built_in_skill_passes_its_own_lint():
+    for skill in skills.load_all().values():
+        assert skills.lint(skill) == [], skill.name
+
+
+def test_lint_catches_the_things_that_make_a_skill_costly_or_useless():
+    def make(**over):
+        base = {
+            "name": "tidy",
+            "phase": "review",
+            "description": "Use when tidying code after the tests pass",
+            "body": "Keep it short.",
+        }
+        return skills.Skill(**{**base, **over})
+
+    assert skills.lint(make()) == []
+    assert any("phase" in p for p in skills.lint(make(phase="deploy")))
+    assert any("description" in p for p in skills.lint(make(description="short")))
+    assert any("no body" in p for p in skills.lint(make(body="")))
+    assert any("budget" in p for p in skills.lint(make(body="word " * 400)))
+    assert any("placeholder" in p for p in skills.lint(make(body="TODO write this")))
+    assert any("one word" in p for p in skills.lint(make(name="two words")))
+
+
+def test_project_skills_replace_built_in_ones_for_their_phase(tmp_path):
+    mine = tmp_path / "flow-skills"
+    mine.mkdir()
+    (mine / "strict-red.md").write_text(
+        "---\nname: strict-red\nphase: red\ndescription: Use when writing a failing test in this project\n---\nAlways use pytest fixtures.\n"
+    )
+    assert skills.for_phase("red", mine).body == "Always use pytest fixtures."
+    assert "ONLY the test" in skills.for_phase("red").body  # the built-in is untouched elsewhere
+    assert "ONLY the implementation" in skills.for_phase("green", mine).body
+    assert "strict-red" in skills.load_all(mine) and "strict-red" not in skills.load_all()
+    assert "ONLY the test" in skills.for_phase("red", tmp_path / "missing").body  # a missing dir is fine

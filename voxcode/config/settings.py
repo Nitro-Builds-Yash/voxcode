@@ -86,6 +86,11 @@ class Settings(BaseSettings):
     FLOW_TASK_RETRIES: int = 2  # extra attempts per test/implementation step before a task blocks
     FLOW_REPAIRS: int = 2  # times a spec or plan that fails its gate is sent back to the model
     FLOW_MAX_TOKENS: int = 400_000
+    FLOW_REVIEW: str = (
+        "lean"  # "lean": spec check per task, quality once at the end; "thorough": both per task
+    )
+    FLOW_REVIEW_FIXES: int = 1  # fix rounds after a task's review blocks it, before the flow stops
+    FLOW_WRITE_DOCS: bool = True  # add the design and plan documents to the patch (docs/flow/)
     # Learned ranker (voxcode train-ranker): re-scores fused candidates when a model is trained.
     LEARNED_RANKER: bool = True
     # Train it automatically after indexing (self-supervised from docstrings; < 1 s for most repos).
