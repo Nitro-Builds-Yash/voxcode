@@ -33,10 +33,7 @@ class Workspace:
         # Test runs leave caches and build output behind; they must never end up in the patch.
         exclude = self.path / ".git" / "info" / "exclude"
         exclude.parent.mkdir(exist_ok=True)
-        exclude.write_text(
-            "\n".join([f"{name}/" for name in sorted(IGNORED_DIRS - {".git"})] + ["*.pyc", "*.pyo", "target"])
-            + "\n"
-        )
+        exclude.write_text("\n".join([*sorted(IGNORED_DIRS - {".git"}), "*.pyc", "*.pyo", "target"]) + "\n")
         self._git("add", "-A")
         self._git("-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "baseline")
         self.base = self._git("rev-parse", "HEAD").stdout.strip()
@@ -97,12 +94,9 @@ class WorktreeError(Exception):
 
 
 def _exclude_lines() -> list[str]:
-    return [f"{name}/" for name in sorted(IGNORED_DIRS - {".git"})] + [
-        "*.pyc",
-        "*.pyo",
-        "target",
-        ".worktrees/",
-    ]
+    # No trailing slash: the linked dependency folders are symlinks, which "name/" does not match,
+    # and they would otherwise be committed to the branch and merged.
+    return [*sorted(IGNORED_DIRS - {".git"}), "*.pyc", "*.pyo", "target", ".worktrees/"]
 
 
 class GitWorktree(Workspace):

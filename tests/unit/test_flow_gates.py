@@ -195,3 +195,69 @@ def test_project_skills_replace_built_in_ones_for_their_phase(tmp_path):
     assert "ONLY the implementation" in skills.for_phase("green", mine).body
     assert "strict-red" in skills.load_all(mine) and "strict-red" not in skills.load_all()
     assert "ONLY the test" in skills.for_phase("red", tmp_path / "missing").body  # a missing dir is fine
+
+
+def _parse_spec(**over):
+    base = {"goal": "Add a mul function", "acceptance": ["mul(3, 4) returns 12"]}
+    return gates.normalize_spec({**base, **over}, "t")
+
+
+def test_spec_accepts_the_shapes_models_actually_send():
+    strings = _parse_spec(approaches=["Plain function: add mul to calc.py", "Class based: wrap numbers"])
+    assert gates.check_spec(strings).passed and strings["approaches"][0]["name"] == "Plain function"
+    named = _parse_spec(approaches={"Plain": "Add mul to calc.py", "Class": "Wrap numbers in a class"})
+    assert gates.check_spec(named).passed and [a["name"] for a in named["approaches"]] == ["Plain", "Class"]
+    lone = _parse_spec(
+        approaches=[{"name": "A", "summary": "A plain function"}],
+        why_one="Nothing else is worth it",
+        acceptance="- mul(3, 4) returns 12\n- mul(0, 5) returns 0",
+    )
+    assert lone["acceptance"] == ["mul(3, 4) returns 12", "mul(0, 5) returns 0"]
+    picked = _parse_spec(
+        approaches=[
+            {"name": "A", "summary": "A plain function", "recommended": "false"},
+            {"name": "B", "summary": "A class based one", "recommended": "true"},
+        ]
+    )
+    assert picked["chosen"] == "B"  # the string "false" is not a yes
+    questions = _parse_spec(open_questions=[{"question": "floats?"}, None, "", "  negatives?  "])
+    assert questions["open_questions"] == ["floats?", "negatives?"]
+
+
+def test_plan_accepts_paths_as_a_string_and_numeric_dependencies():
+    plan = gates.normalize_plan(
+        {
+            "tasks": [
+                {
+                    "id": 1,
+                    "title": "Add mul",
+                    "files": "mathlib/ops.py, mathlib/__init__.py",
+                    "test": "tests/test_mul.py",
+                    "description": "Add mul(a, b) returning the product",
+                },
+                {
+                    "id": 2,
+                    "title": "Add div",
+                    "files": ["mathlib/ops.py"],
+                    "test": {"file": "tests/test_div.py", "asserts": "div(6, 3) is 2"},
+                    "description": "Add div(a, b) returning the quotient",
+                    "depends_on": [1],
+                },
+            ]
+        }
+    )
+    assert plan["tasks"][0]["files"] == ["mathlib/ops.py", "mathlib/__init__.py"]
+    assert plan["tasks"][1]["depends_on"] == ["1"] and plan["tasks"][0]["id"] == "1"
+
+
+def test_review_gate_fails_closed_on_the_shapes_models_send():
+    block = lambda raw: not gates.check_review(gates.normalize_review(raw)).passed  # noqa: E731
+    assert block({"spec_ok": "false"})  # a string "false" must not read as approval
+    assert block({"spec_ok": "no"}) and block({"spec_ok": 0})
+    assert block({"issues": [{"severity": "blocker", "description": "crashes on empty input"}]})
+    assert block({"issues": [{"severity": "Critical", "message": "wrong result"}]})
+    assert gates.normalize_review({"issues": "none"})["issues"][0]["text"] == "none"  # not split per letter
+    assert not block({"spec_ok": "true", "issues": []}) and not block(None)
+    assert not gates.check_review(
+        gates.normalize_review({"quality_ok": "false"}), require_quality=True
+    ).passed

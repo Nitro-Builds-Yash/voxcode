@@ -86,7 +86,7 @@
 const TOKEN = window.VOXCODE_TOKEN || '';
 const $ = (s) => document.querySelector(s);
 const { esc, toast, api } = window.vox;
-const STEPS = ['brainstorm', 'plan', 'setup', 'red', 'green', 'review', 'finish'];
+const STEPS = ['setup', 'brainstorm', 'plan', 'red', 'green', 'review', 'finish'];
 const fmt = (n) => (n || 0).toLocaleString();
 let run = null, controller = null, draft = null, timer = null, skillInfo = null, diag = null, finishUi = { open: false, busy: false };
 

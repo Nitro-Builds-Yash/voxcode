@@ -31,6 +31,16 @@ class TestReport:
     timed_out: bool = False
 
 
+def _python_for(repo: Path) -> str:
+    """The repo's own virtualenv interpreter when it has one: its tests need its dependencies."""
+    for folder in (".venv", "venv"):
+        for rel in ("bin/python", "Scripts/python.exe"):
+            candidate = repo / folder / rel
+            if candidate.exists():
+                return str(candidate)
+    return sys.executable
+
+
 def detect_test_command(repo: Path) -> list[str] | None:
     package_json = repo / "package.json"
     if package_json.exists():
@@ -51,9 +61,11 @@ def detect_test_command(repo: Path) -> list[str] | None:
         (repo / "pytest.ini").exists()
         or (repo / "conftest.py").exists()
         or (repo / "tests").is_dir()
+        or any(repo.glob("test_*.py"))
+        or any(repo.glob("*_test.py"))
         or (pyproject.exists() and "[tool.pytest" in pyproject.read_text(errors="ignore"))
     ):
-        return [sys.executable, "-m", "pytest", "-x", "-q", "--no-header"]
+        return [_python_for(repo), "-m", "pytest", "-x", "-q", "--no-header"]
     return None
 
 

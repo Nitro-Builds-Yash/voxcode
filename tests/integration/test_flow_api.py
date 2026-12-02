@@ -1,5 +1,6 @@
 """The flow API: start, inspect, decide, apply, stats."""
 
+import json
 import time
 
 import pytest
@@ -11,6 +12,8 @@ from voxcode.config.settings import settings
 from voxcode.flow.engine import Flow
 
 pytestmark = pytest.mark.integration
+
+REAL_EDITOR = Flow._agent_editor  # before any fixture replaces it with a fake
 
 
 @pytest.fixture
@@ -33,7 +36,9 @@ def client(isolated_storage, monkeypatch, tmp_path):
         tester=[write("tests/test_mul.py", GOOD_TEST)], coder=[write("mathlib/ops.py", GOOD_IMPL)]
     )
     monkeypatch.setattr(
-        Flow, "_agent_editor", lambda self, agent, query, guidance, repo: editor(agent, query, guidance, repo)
+        Flow,
+        "_agent_editor",
+        lambda self, agent, query, guidance, repo, focus: editor(agent, query, guidance, repo, focus),
     )
     monkeypatch.setattr(Flow, "_research", lambda self: "notes")
     from voxcode.main import app
@@ -165,3 +170,54 @@ def test_flow_request_validates_isolation_and_review(client, tmp_path):
     body = {"task": "x", "repository_path": str(make_repo(tmp_path / "repo"))}
     assert client.post("/flows", json={**body, "isolation": "docker"}).status_code == 422
     assert client.post("/flows", json={**body, "review": "paranoid"}).status_code == 422
+
+
+def fenced(path: str, old: str | None, new: str) -> str:
+    import difflib
+
+    lines = difflib.unified_diff(
+        (old or "").splitlines(keepends=True),
+        new.splitlines(keepends=True),
+        "a/" + path if old is not None else "/dev/null",
+        "b/" + path,
+    )
+    return "Done.\n```diff\n" + "".join(lines) + "```\n"
+
+
+def test_flow_through_the_real_edit_agent(client, tmp_path, monkeypatch):
+    """No fake editor: the real EditAgent builds the context, asks the model and checks the patch."""
+    from tests.flow.test_engine import PLAN, SPEC
+
+    monkeypatch.setattr(Flow, "_agent_editor", REAL_EDITOR)
+    repo = make_repo(tmp_path / "repo")
+    old_ops = (repo / "mathlib" / "ops.py").read_text()
+
+    def replies(prompt):
+        system, user = prompt.system_prompt, prompt.user_prompt
+        if "You are the BRAINSTORMER" in system:
+            return json.dumps(SPEC)
+        if "You are the PLANNER" in system:
+            return json.dumps(PLAN)
+        if "You are the REVIEWER" in system:
+            return json.dumps({"spec_ok": True, "quality_ok": True, "issues": []})
+        if "You are the CLOSER" in system:
+            return "Added mul."
+        if "ONLY the test" in user:
+            return fenced("tests/test_mul.py", None, GOOD_TEST)
+        if "ONLY the implementation" in user:
+            return fenced("mathlib/ops.py", old_ops, GOOD_IMPL)
+        return "unexpected prompt: " + system[:80]
+
+    provider = ScriptedProvider([replies])
+    services.registry.set_provider("scripted", provider)
+    trace = run_flow(repo)
+    assert trace.status == "done", trace.result
+    assert "def mul" in trace.result["diff"] and "tests/test_mul.py" in trace.result["diff"]
+    # Flow's own gates are the only review: no extra model reviewer inside each edit attempt.
+    callers = [p.system_prompt for p in provider.prompts]
+    assert sum("You are the REVIEWER" in c for c in callers) == 2  # one per task, one at the end
+    assert len(provider.prompts) == 7  # spec, plan, test, code, two reviews, summary
+    # The coder was shown the files it must edit, in full, whatever retrieval returned.
+    coder_prompt = next(p for p in provider.prompts if "ONLY the implementation" in p.user_prompt)
+    assert "FULL FILE: mathlib/ops.py" in coder_prompt.user_prompt
+    assert "Add mul" in coder_prompt.user_prompt

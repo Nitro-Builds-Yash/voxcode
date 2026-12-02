@@ -34,10 +34,30 @@ def is_test_path(path: str) -> bool:
     return bool(_TEST_PATH.search(path))
 
 
-def _clean_list(value) -> list[str]:
+_TEXT_KEYS = ("question", "text", "name", "title", "description", "summary", "criterion")
+
+
+def _text(item) -> str:
+    """One entry as clean text: models send strings, but also dicts, numbers and nulls."""
+    if item is None or isinstance(item, bool):
+        return ""
+    if isinstance(item, dict):
+        return next((_text(item[k]) for k in _TEXT_KEYS if _text(item.get(k))), "")
+    return str(item).strip()
+
+
+def _clean_list(value, commas: bool = False) -> list[str]:
+    """A list of non-empty strings; a lone string becomes its lines (and, for paths, comma parts)."""
+    if isinstance(value, str):
+        parts = re.split(r"[\n,]" if commas else r"\n", value)
+        value = [re.sub(r"^\s*(?:[-*\u2022]|\d+[.)])\s+", "", part) for part in parts]
     if not isinstance(value, list):
         return []
-    return [str(v).strip() for v in value if str(v).strip()]
+    return [t for t in (_text(v) for v in value) if t]
+
+
+def _truthy(value) -> bool:
+    return value is True or str(value).strip().lower() in {"true", "yes", "1"}
 
 
 def _safe_path(path: str) -> bool:
@@ -49,15 +69,28 @@ def _safe_path(path: str) -> bool:
 
 
 def _approaches(value) -> list[dict]:
+    if isinstance(value, dict):  # {"Name": "summary", ...}
+        value = [{"name": k, "summary": v} for k, v in value.items()]
     items = []
     for item in value if isinstance(value, list) else []:
         if isinstance(item, dict):
+            name, summary = (
+                _text(item.get("name") or item.get("title")),
+                _text(item.get("summary") or item.get("description")),
+            )
+            tradeoffs = _text(item.get("tradeoffs") or item.get("trade_offs") or item.get("cons"))
+            recommended = _truthy(item.get("recommended"))
+        else:  # a bare string is both the name and the summary
+            summary = _text(item)
+            name = re.split(r"[:\u2014\u2013-]\s", summary, maxsplit=1)[0][:60].strip()
+            tradeoffs, recommended = "", False
+        if name or summary:
             items.append(
                 {
-                    "name": str(item.get("name") or "").strip(),
-                    "summary": str(item.get("summary") or "").strip(),
-                    "tradeoffs": str(item.get("tradeoffs") or "").strip(),
-                    "recommended": bool(item.get("recommended")),
+                    "name": name or summary[:60],
+                    "summary": summary,
+                    "tradeoffs": tradeoffs,
+                    "recommended": recommended,
                 }
             )
     return items
@@ -124,13 +157,13 @@ def normalize_plan(raw: dict | None) -> dict:
             {
                 "id": str(item.get("id") or f"t{index}").strip(),
                 "title": str(item.get("title") or "").strip(),
-                "files": _clean_list(item.get("files")),
+                "files": _clean_list(item.get("files"), commas=True),
                 "test": {
                     "file": str(test.get("file") or "").strip(),
                     "asserts": str(test.get("asserts") or test.get("description") or "").strip(),
                 },
                 "description": str(item.get("description") or "").strip(),
-                "depends_on": _clean_list(item.get("depends_on")),
+                "depends_on": _clean_list(item.get("depends_on"), commas=True),
             }
         )
     return {"tasks": tasks}
@@ -253,21 +286,37 @@ def check_green(report) -> GateResult:
     return GateResult(gate, report.passed, [] if report.passed else ["The tests still fail."])
 
 
+def _verdict(value) -> bool:
+    """A yes/no from a model: real booleans, and the strings it often sends instead. Missing means yes."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower() not in {"false", "no", "0", "fail", "failed", "reject", "rejected"}
+    return bool(value)
+
+
+_SEVERITY_ALIASES = {"blocker": "critical", "blocking": "critical", "major": "important", "nit": "minor"}
+
+
 def normalize_review(raw: dict | None) -> dict:
     raw = raw or {}
+    items = raw.get("issues")
+    items = items if isinstance(items, list) else _clean_list(items)
     issues = []
-    for item in raw.get("issues") or []:
+    for item in items:
         if isinstance(item, dict):
-            severity = str(item.get("severity") or "important").lower()
-            text = str(item.get("text") or item.get("issue") or "").strip()
+            severity = str(item.get("severity") or "important").strip().lower()
+            text = _text(
+                item.get("text") or item.get("issue") or item.get("description") or item.get("message")
+            )
         else:
-            severity, text = "important", str(item).strip()
+            severity, text = "important", _text(item)
+        severity = _SEVERITY_ALIASES.get(severity, severity)
         if text:
             issues.append({"severity": severity if severity in SEVERITIES else "important", "text": text})
-    spec_ok, quality_ok = raw.get("spec_ok"), raw.get("quality_ok")
     return {
-        "spec_ok": True if spec_ok is None else bool(spec_ok),
-        "quality_ok": True if quality_ok is None else bool(quality_ok),
+        "spec_ok": _verdict(raw.get("spec_ok")),
+        "quality_ok": _verdict(raw.get("quality_ok")),
         "issues": issues,
     }
 

@@ -73,15 +73,21 @@ class EditAgent:
         run_tests: bool = False,
         plan: str | None = None,
         plan_only: bool = False,
+        use_reviewer: bool = True,
+        focus_files: list[str] | None = None,
     ) -> EditResult:
         """Propose a validated patch.
 
         plan_only=True stops after drafting the plan so the user can approve
         or edit it; pass the approved text back as `plan` to execute it.
+
+        `focus_files` are shown to the model in full whatever retrieval returns (the files the
+        caller already knows it needs). `use_reviewer=False` skips the model reviewer and returns the
+        first patch that applies, for callers that validate the result themselves.
         """
         provider = self.registry.get_provider()
         with Metrics.stage("edit_context"):
-            context = self._build_context(request, repo)
+            context = self._build_context(request, repo, extra_files=focus_files)
         if plan is None and (settings.PLAN_EDITS or plan_only):
             with Metrics.stage("edit_plan"):
                 plan = draft_plan(provider, context, request.directive)
@@ -93,7 +99,7 @@ class EditAgent:
         feedback: str | None = None
         best: tuple[str, str] | None = None  # (diff, explanation) that applies
         test_command = None
-        repair_files: list[str] = []
+        repair_files: list[str] = list(focus_files or [])
 
         for number in range(1, settings.EDIT_MAX_ATTEMPTS + 1):
             with Metrics.stage("edit_code"):
@@ -116,6 +122,11 @@ class EditAgent:
                 )
                 continue
             best = (output.diff, output.explanation)
+
+            if not use_reviewer and not run_tests:
+                return self._result(
+                    "ready", output.explanation, output.diff, repo, attempts, test_command, request, plan
+                )
 
             validation = "git apply --check: OK"
             if run_tests:

@@ -23,8 +23,9 @@ from voxcode.generation.prompts.prompt_result import PromptResult
 
 logger = logging.getLogger(__name__)
 
-# Calls an editing agent: (agent name, query, guidance text, repo path) -> (unified diff, summary)
-Editor = Callable[[str, str, str, Path], tuple[str, str]]
+# Calls an editing agent: (agent name, query, guidance text, repo path, files to show in full)
+# -> (unified diff, summary)
+Editor = Callable[[str, str, str, Path, list[str]], tuple[str, str]]
 
 SPEC_ROLE = """You are the BRAINSTORMER. Using the task and the research notes, write the design.
 Reply with JSON only:
@@ -117,22 +118,37 @@ class Flow:
             system += "\n\n" + body
         return self._provider(agent).generate(_prompt(system, user)).response.strip()
 
-    def _agent_editor(self, agent: str, query: str, guidance: str, repo: Path) -> tuple[str, str]:
+    def _agent_editor(
+        self, agent: str, query: str, guidance: str, repo: Path, focus: list[str]
+    ) -> tuple[str, str]:
         registry: Any = AgentRegistry(self.registry, self._provider(agent))
         edit = EditAgent(registry, self.memory, self.runtimes).run(
             AgentRequest(session_id=f"flow-{self.trace.id}-{agent}", repository_key=self.key, query=query),
             repo,
             run_tests=False,
             plan=guidance,
+            use_reviewer=False,  # Flow's gates decide; a second model review per attempt only costs tokens
+            focus_files=focus,
         )
         return edit.diff or "", edit.summary or ""
 
-    def _edit(self, agent: str, phase: str, query: str, task_text: str) -> tuple[str, str]:
+    def _edit(
+        self, agent: str, phase: str, query: str, task_text: str, task: dict | None = None
+    ) -> tuple[str, str]:
         self._guard()
         self.calls += 1
         guidance = (self._skill_text(phase) + "\n\n" + task_text).strip()
         assert self.ws is not None
-        return self.editor(agent, query, guidance, self.ws.path)
+        # Retrieval and the model's view are driven by the task, not by the generic instruction.
+        if task:
+            query = f"{task['title']}. {task['description']}\n{query}"
+            focus = [*task["files"], task["test"]["file"]]
+            if phase == "red":  # follow the project's test conventions
+                focus += self._existing_tests()[:2]
+        else:
+            query = f"{self.trace.task}\n{query}"
+            focus = [f for files in self._plan_files for f in files]
+        return self.editor(agent, query, guidance, self.ws.path, list(dict.fromkeys(focus)))
 
     def _gate(self, result: gates.GateResult, task: str = "") -> gates.GateResult:
         self.trace.record_gate(result.passed)
@@ -292,7 +308,11 @@ class Flow:
                 f"Writing the failing test for {task['id']}" + (f" (try {attempt + 1})" if attempt else ""),
             )
             diff, summary = self._edit(
-                "tester", "red", f"Write only the test for this task.{feedback}", self._context(spec, task)
+                "tester",
+                "red",
+                f"Write only the test for this task.{feedback}",
+                self._context(spec, task),
+                task,
             )
             result = gates.check_scope(diff, allowed, tests_only=True)
             error = None if not result.passed else self._apply(diff)
@@ -332,6 +352,7 @@ class Flow:
                 "green",
                 f"Implement this task so its test passes.{feedback}",
                 self._context(spec, task),
+                task,
             )
             result = gates.check_scope(diff, allowed, no_tests=True)
             error = None if not result.passed else self._apply(diff)
@@ -385,14 +406,26 @@ class Flow:
         scope = f"TASK ({task['id']}): {task['title']}\n{task['description']}" if task else "THE WHOLE CHANGE"
         if pushback:
             scope += f"\n\nTHE IMPLEMENTER DISAGREES WITH YOUR LAST ISSUES: {pushback}\nWeigh it; drop issues that are wrong."
-        reply = self._ask(
-            "reviewer",
-            "review",
-            REVIEW_ROLE,
+        prompt = (
             f"GOAL: {spec['goal']}\nACCEPTANCE:\n{_bullets(spec['acceptance'])}\n\n{scope}\n\n"
-            f"PATCH:\n{diff[:12000]}\n\nTESTS: {test_note}",
+            f"PATCH:\n{diff[:12000]}\n\nTESTS: {test_note}"
         )
-        return gates.normalize_review(first_json_with(reply, "issues") or first_json_with(reply, "spec_ok"))
+        reply = self._ask("reviewer", "review", REVIEW_ROLE, prompt)
+        parsed = first_json_with(reply, "issues") or first_json_with(reply, "spec_ok")
+        if parsed is None:  # ask once more, in strict terms, rather than treat noise as approval
+            reply = self._ask(
+                "reviewer", "review", REVIEW_ROLE, "Reply with the JSON object only.\n\n" + prompt
+            )
+            parsed = first_json_with(reply, "issues") or first_json_with(reply, "spec_ok")
+        if parsed is None:
+            raise FlowBlocked(
+                "review",
+                [
+                    "The reviewer did not return a readable verdict, so the change cannot be approved. Try a stronger model."
+                ],
+                task["id"] if task else "",
+            )
+        return gates.normalize_review(parsed)
 
     def _fix(self, spec: dict, task: dict | None, reasons: list[str]) -> str:
         """Address a blocking review. Returns the implementer's pushback when it disagreed and changed nothing."""
@@ -408,6 +441,7 @@ class Flow:
             "fix",
             "Address these review issues without editing tests:\n" + _bullets(reasons),
             context,
+            task,
         )
         if not diff.strip():
             self.trace.emit("coder", "result", summary or "Disagreed with the issues", pushback=True)
@@ -553,11 +587,43 @@ class Flow:
         }
 
     # ------------------------------------------------------------ run
+    def _setup(self) -> None:
+        """Make the workspace and prove the existing tests pass, before spending any model tokens."""
+        self._phase("setup")
+        try:
+            if self.isolation == "worktree":
+                self.trace.emit("flow", "start", "Creating a git worktree and checking the tests pass first")
+                branch = f"flow/{docs.slug(self.trace.task)[:40]}-{self.trace.id[:6]}"
+                self.ws = GitWorktree(self.repo, branch)
+            else:
+                self.trace.emit("flow", "start", "Copying the repository and checking the tests pass first")
+                self.ws = Workspace(self.repo)
+        except WorktreeError as exc:
+            raise FlowBlocked("setup", [str(exc)]) from exc
+        except RuntimeError as exc:  # the repository is too large to copy
+            raise FlowBlocked(
+                "setup", [f"{exc}. Try worktree mode, which does not copy the repository."]
+            ) from exc
+        report = self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS)
+        if report is None:
+            reasons = ["No test command was found; Flow needs a runnable test suite."]
+        elif not report.passed:
+            tail = (report.output or "").strip()[-600:]
+            reasons = [
+                "The existing tests already fail; fix them first so failures can be attributed.",
+                *([f"Last output:\n{tail}"] if tail else []),
+            ]
+        else:
+            reasons = []
+        if not self._gate(gates.GateResult("baseline", not reasons, reasons)).passed:
+            raise FlowBlocked("setup", reasons)
+
     def run(self) -> dict:
         spec: dict = {}
         plan: dict = {}
         progress: list[dict] = []
         try:
+            self._setup()
             spec = self.brainstorm()
             if not self._resolve_questions(spec):
                 return self.trace.result
@@ -591,31 +657,6 @@ class Flow:
                     )
                     if not check.passed:
                         raise FlowBlocked("plan", check.reasons)
-            self._phase("setup")
-            if self.isolation == "worktree":
-                self.trace.emit("flow", "start", "Creating a git worktree and checking the tests pass first")
-                branch = f"flow/{docs.slug(spec['goal'])[:40]}-{self.trace.id[:6]}"
-                try:
-                    self.ws = GitWorktree(self.repo, branch)
-                except WorktreeError as exc:
-                    raise FlowBlocked("setup", [str(exc)]) from exc
-            else:
-                self.trace.emit("flow", "start", "Copying the repository and checking the tests pass first")
-                self.ws = Workspace(self.repo)
-            report = self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS)
-            base = (
-                gates.GateResult("baseline", True, [])
-                if report and report.passed
-                else gates.GateResult(
-                    "baseline",
-                    False,
-                    ["No test command was found; Flow needs a runnable test suite."]
-                    if report is None
-                    else ["The existing tests already fail; fix them first so failures can be attributed."],
-                )
-            )
-            if not self._gate(base).passed:
-                raise FlowBlocked("setup", base.reasons)
             progress = self.build(spec, plan)
             review = self._final_review(spec, plan)
             result = self.finish(spec, plan, progress, review)

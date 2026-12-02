@@ -87,8 +87,8 @@ class Editor:
     def __init__(self, **steps):
         self.steps, self.calls = {k: list(v) for k, v in steps.items()}, []
 
-    def __call__(self, agent, query, guidance, repo):
-        self.calls.append(SimpleNamespace(agent=agent, query=query, guidance=guidance))
+    def __call__(self, agent, query, guidance, repo, focus=()):
+        self.calls.append(SimpleNamespace(agent=agent, query=query, guidance=guidance, focus=list(focus)))
         queue = self.steps[agent]
         step = queue.pop(0) if len(queue) > 1 else queue[0]
         return step(repo), f"{agent} step"
@@ -538,3 +538,62 @@ def test_worktree_isolation_needs_a_git_repo_with_a_commit(tmp_path):
     flow, trace = make_flow(repo, llm(), Editor(**GOOD_EDITS), isolation="worktree")
     flow.run()
     assert trace.status == "blocked" and trace.result["blocked"]["phase"] == "setup"
+
+
+def test_a_failing_baseline_stops_before_any_model_call_and_says_why(tmp_path):
+    repo = make_repo(tmp_path / "repo", failing=True)
+    provider = llm()
+    flow, trace = make_flow(repo, provider, Editor(**GOOD_EDITS))
+    flow.run()
+    assert trace.status == "blocked" and trace.result["blocked"]["phase"] == "setup"
+    assert provider.prompts == [] and trace.total_tokens == 0  # nothing was spent
+    assert any("assert" in reason for reason in trace.result["blocked"]["reasons"])  # the test output
+
+
+def test_an_unreadable_review_blocks_instead_of_approving(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+
+    def provider_replies(prompt):
+        if "You are the REVIEWER" in prompt.system_prompt:
+            return "Looks great to me!"  # no JSON at all
+        return llm().replies[0](prompt)
+
+    provider = ScriptedProvider([provider_replies])
+    flow, trace = make_flow(repo, provider, Editor(**GOOD_EDITS))
+    flow.run()
+    assert trace.status == "blocked" and trace.result["blocked"]["phase"] == "review"
+    assert "readable verdict" in trace.result["blocked"]["reasons"][0]
+    assert sum("You are the REVIEWER" in p.system_prompt for p in provider.prompts) == 2  # asked twice
+
+
+def test_the_editor_is_told_which_files_matter_and_the_query_names_the_task(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    editor = Editor(**GOOD_EDITS)
+    flow, trace = make_flow(repo, llm(), editor)
+    flow.run()
+    assert trace.status == "done"
+    tester = next(c for c in editor.calls if c.agent == "tester")
+    coder = next(c for c in editor.calls if c.agent == "coder")
+    assert tester.focus[:2] == ["mathlib/ops.py", "tests/test_mul.py"] and "tests/test_ops.py" in tester.focus
+    assert coder.focus == ["mathlib/ops.py", "tests/test_mul.py"]
+    assert coder.query.startswith("Add mul.")  # retrieval follows the task, not "Implement this task"
+
+
+def test_worktree_diff_never_contains_linked_dependency_folders(tmp_path):
+    repo = git_repo(tmp_path / "repo")
+    (repo / "node_modules" / "pkg").mkdir(parents=True)
+    (repo / "node_modules" / "pkg" / "index.js").write_text("x")
+    (repo / ".venv" / "lib").mkdir(parents=True)
+    (repo / ".venv" / "lib" / "a.py").write_text("y")
+    (repo / ".gitignore").write_text("node_modules/\n.venv/\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "ignore deps")
+    flow, trace = make_flow(repo, llm(), Editor(**GOOD_EDITS), isolation="worktree")
+    flow.run()
+    assert trace.status == "done", trace.result
+    tree = Path(trace.result["worktree"])
+    assert (tree / "node_modules").is_symlink()  # linked so tests can import them
+    assert "node_modules" not in trace.result["diff"] and ".venv" not in trace.result["diff"]
+    assert "node_modules" not in git(
+        repo, "log", "--name-only", "--format=", f"main..{trace.result['branch']}"
+    )

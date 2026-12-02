@@ -153,3 +153,23 @@ def test_diagnose_command_and_bundle(tmp_path, capsys, monkeypatch):
     with pytest.raises(SystemExit) as missing:
         cli.main(["flow", "diagnose", "nope"])
     assert missing.value.code == 2
+
+
+def test_tests_run_with_the_repos_own_python_when_it_has_a_venv(tmp_path):
+    from voxcode.execution.testing import test_runner
+
+    (tmp_path / "test_thing.py").write_text("def test_x():\n    assert True\n")
+    assert test_runner.detect_test_command(tmp_path)[0] != str(tmp_path / ".venv" / "bin" / "python")
+    python = tmp_path / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_text("#!/bin/sh\n")
+    command = test_runner.detect_test_command(tmp_path)
+    assert command[0] == str(python) and command[1:3] == ["-m", "pytest"]
+
+
+def test_root_level_test_files_count_as_a_test_suite(tmp_path):
+    from voxcode.execution.testing import test_runner
+
+    assert test_runner.detect_test_command(tmp_path) is None
+    (tmp_path / "widget_test.py").write_text("def test_x():\n    assert True\n")
+    assert test_runner.detect_test_command(tmp_path) is not None

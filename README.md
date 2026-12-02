@@ -201,8 +201,8 @@ Flow turns a request into a change the way a careful engineer would: agree what 
 
 ```mermaid
 flowchart LR
-  B[Brainstorm<br/>approaches, spec] -->|spec gate| P[Plan<br/>small tasks] -->|plan gate| S[Setup<br/>baseline green]
-  S --> RED[Red<br/>write the test] -->|must fail| GREEN[Green<br/>implement] -->|must pass| RV[Review<br/>vs the spec]
+  S[Setup<br/>baseline green] --> B[Brainstorm<br/>approaches, spec] -->|spec gate| P[Plan<br/>small tasks]
+  P -->|plan gate| RED[Red<br/>write the test] -->|must fail| GREEN[Green<br/>implement] -->|must pass| RV[Review<br/>vs the spec]
   RV --> RED
   RV -->|all tasks done| F[Final review<br/>full suite] --> D[Patch]
 ```
@@ -245,7 +245,7 @@ voxcode flow skills                       # what each skill costs
 voxcode flow eval --modes flow,crew       # compare on examples/flow-evals with your model
 ```
 
-Flow needs a repository with a runnable test suite that passes to start (it says so if not).
+Flow needs a repository with a runnable test suite that passes to start. That is checked first, before any model call, and a failure shows the test output. Python tests run with the repo's own `.venv` or `venv` interpreter when there is one.
 
 <a id="explore"></a>
 <p align="center"><img src="docs/assets/section-explore.svg" alt="See your code" width="100%"></p>
