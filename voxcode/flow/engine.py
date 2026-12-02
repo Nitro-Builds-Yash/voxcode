@@ -7,6 +7,7 @@ decides whether to move on is code: the gates in `gates.py`, run against real te
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,8 @@ from voxcode.flow.workspace import GitWorktree, Workspace, WorktreeError
 from voxcode.generation.prompts.prompt_result import PromptResult
 
 logger = logging.getLogger(__name__)
+
+_SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "target", "__pycache__", ".worktrees"}
 
 # Calls an editing agent: (agent name, query, guidance text, repo path, files to show in full)
 # -> (unified diff, summary)
@@ -53,6 +56,7 @@ class FlowBlocked(Exception):
     def __init__(self, phase: str, reasons: list[str], task: str = "", escalation: str = ""):
         super().__init__(f"{phase}{' (' + task + ')' if task else ''}: " + "; ".join(reasons))
         self.phase, self.reasons, self.task, self.escalation = phase, reasons, task, escalation
+        self.progress: list[dict] | None = None  # tasks finished before the block, set by build()
 
 
 def _prompt(system: str, user: str) -> PromptResult:
@@ -88,6 +92,7 @@ class Flow:
         self.calls = 0  # model and editor calls, for the always-on comparison
         self.loaded_tokens = 0
         self.notes = ""
+        self._tests: list[str] | None = None
 
     # ------------------------------------------------------------ plumbing
     def _provider(self, agent: str) -> MeteredProvider:
@@ -207,20 +212,19 @@ class Flow:
 
     # ------------------------------------------------------------ plan
     def _existing_tests(self) -> list[str]:
-        found: list[str] = []
-        for path in sorted(self.repo.rglob("*")):
-            if len(found) >= 25:
-                break
-            rel = path.relative_to(self.repo).as_posix()
-            if (
-                path.is_file()
-                and gates.is_test_path(rel)
-                and not any(
-                    part in {"node_modules", ".git", ".venv", "venv", "target"} for part in path.parts
-                )
-            ):
-                found.append(rel)
-        return found
+        """Up to 25 test files, so the planner and tester can copy the project's conventions."""
+        if self._tests is None:
+            found: list[str] = []
+            for root, dirs, files in os.walk(self.repo):
+                dirs[:] = sorted(d for d in dirs if d not in _SKIP_DIRS)
+                for name in sorted(files):
+                    rel = (Path(root) / name).relative_to(self.repo).as_posix()
+                    if gates.is_test_path(rel):
+                        found.append(rel)
+                if len(found) >= 25:
+                    break
+            self._tests = found[:25]
+        return self._tests
 
     @staticmethod
     def _approach_text(spec: dict) -> str:
@@ -294,6 +298,15 @@ class Flow:
         ok, error = self.ws.apply(diff)
         return None if ok else f"The patch does not apply: {error[:300]}"
 
+    def _check_patch(self, diff: str, check: gates.GateResult) -> tuple[gates.GateResult, bool]:
+        """Apply a patch that passed its scope check. Returns (result, applied)."""
+        if not check.passed:
+            return check, False
+        error = self._apply(diff)
+        if error:
+            return gates.GateResult("scope", False, [error]), False
+        return check, True
+
     def _red(self, spec: dict, task: dict) -> None:
         """Write the test and prove it fails before the implementation exists."""
         assert self.ws is not None
@@ -314,9 +327,8 @@ class Flow:
                 self._context(spec, task),
                 task,
             )
-            result = gates.check_scope(diff, allowed, tests_only=True)
-            error = None if not result.passed else self._apply(diff)
-            if result.passed and not error:
+            result, applied = self._check_patch(diff, gates.check_scope(diff, allowed, tests_only=True))
+            if applied:
                 report = self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS)
                 result = gates.check_red(report, sorted(allowed))
                 self.trace.emit(
@@ -326,8 +338,6 @@ class Flow:
                     files=sorted(allowed),
                     output=(report.output[-600:] if report else ""),
                 )
-            elif error:
-                result = gates.GateResult("scope", False, [error])
             self._gate(result, task["id"])
             if result.passed:
                 return
@@ -354,10 +364,9 @@ class Flow:
                 self._context(spec, task),
                 task,
             )
-            result = gates.check_scope(diff, allowed, no_tests=True)
-            error = None if not result.passed else self._apply(diff)
+            result, applied = self._check_patch(diff, gates.check_scope(diff, allowed, no_tests=True))
             output = ""
-            if result.passed and not error:
+            if applied:
                 report = self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS)
                 result = gates.check_green(report)
                 output = report.output[-1500:] if report else ""
@@ -369,8 +378,6 @@ class Flow:
                     diff=diff[:3000],
                     output=output[-600:],
                 )
-            elif error:
-                result = gates.GateResult("scope", False, [error])
             self._gate(result, task["id"])
             if result.passed:
                 return summary
@@ -446,11 +453,9 @@ class Flow:
         if not diff.strip():
             self.trace.emit("coder", "result", summary or "Disagreed with the issues", pushback=True)
             return summary or "The issues do not apply."
-        check = gates.check_scope(diff, allowed, no_tests=True)
-        error = None if not check.passed else self._apply(diff)
-        if check.passed and not error:
-            check = gates.check_green(self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS))
-        outcome = gates.GateResult(check.gate, False, [error]) if error else check
+        outcome, applied = self._check_patch(diff, gates.check_scope(diff, allowed, no_tests=True))
+        if applied:
+            outcome = gates.check_green(self.ws.run_tests(settings.TEST_TIMEOUT_SECONDS))
         self._gate(outcome, f"{who}-fix")
         if not outcome.passed:
             self.ws.rollback()
@@ -500,7 +505,7 @@ class Flow:
                 entry["notes"] = self._task_review(spec, task, start)
             except FlowBlocked as blocked:
                 entry["status"] = "blocked"
-                blocked.progress = progress  # type: ignore[attr-defined]
+                blocked.progress = progress
                 raise
             self.ws.commit(f"{task['id']}: {task['title']}")
             entry["status"] = "done"
@@ -618,6 +623,43 @@ class Flow:
         if not self._gate(gates.GateResult("baseline", not reasons, reasons)).passed:
             raise FlowBlocked("setup", reasons)
 
+    def _approve_spec(self, spec: dict) -> bool:
+        """Let the human pick an approach and edit the criteria. False means they declined."""
+        decision = self._approve("spec", {"spec": spec})
+        if decision is None:
+            return False
+        picked = str(decision.get("approach") or "")
+        if picked and any(a["name"] == picked for a in spec["approaches"]):
+            spec["chosen"] = picked
+        if decision.get("acceptance"):
+            spec["acceptance"] = [str(a).strip() for a in decision["acceptance"] if str(a).strip()]
+        note = str(decision.get("note") or "").strip()
+        if note:
+            spec["clarifications"] = note
+        result = self._gate(gates.check_spec(spec))
+        if not result.passed:
+            raise FlowBlocked("brainstorm", result.reasons)
+        return True
+
+    def _approve_plan(self, spec: dict, plan: dict) -> bool:
+        """Let the human drop tasks. The edited plan has to pass the plan gate again."""
+        decision = self._approve("plan", {"spec": spec, "plan": plan})
+        if decision is None:
+            return False
+        drop = {str(d) for d in decision.get("drop") or []}
+        if drop:
+            plan["tasks"] = [
+                {**t, "depends_on": [d for d in t["depends_on"] if d not in drop]}
+                for t in plan["tasks"]
+                if t["id"] not in drop
+            ]
+            check = self._gate(
+                gates.check_plan(plan, settings.FLOW_MAX_TASKS, settings.FLOW_MAX_FILES_PER_TASK)
+            )
+            if not check.passed:
+                raise FlowBlocked("plan", check.reasons)
+        return True
+
     def run(self) -> dict:
         spec: dict = {}
         plan: dict = {}
@@ -627,36 +669,11 @@ class Flow:
             spec = self.brainstorm()
             if not self._resolve_questions(spec):
                 return self.trace.result
-            if self.trace.approve_plan:
-                decision = self._approve("spec", {"spec": spec})
-                if decision is None:
-                    return self.trace.result
-                picked = str(decision.get("approach") or "")
-                if picked and any(a["name"] == picked for a in spec["approaches"]):
-                    spec["chosen"] = picked
-                if decision.get("acceptance"):
-                    spec["acceptance"] = [str(a).strip() for a in decision["acceptance"] if str(a).strip()]
-                if str(decision.get("note") or "").strip():
-                    spec["clarifications"] = str(decision["note"]).strip()
-                if not self._gate(gates.check_spec(spec)).passed:
-                    raise FlowBlocked("brainstorm", gates.check_spec(spec).reasons)
+            if self.trace.approve_plan and not self._approve_spec(spec):
+                return self.trace.result
             plan = self.write_plan(spec)
-            if self.trace.approve_plan:
-                decision = self._approve("plan", {"spec": spec, "plan": plan})
-                if decision is None:
-                    return self.trace.result
-                drop = {str(d) for d in decision.get("drop") or []}
-                if drop:
-                    plan["tasks"] = [
-                        {**t, "depends_on": [d for d in t["depends_on"] if d not in drop]}
-                        for t in plan["tasks"]
-                        if t["id"] not in drop
-                    ]
-                    check = self._gate(
-                        gates.check_plan(plan, settings.FLOW_MAX_TASKS, settings.FLOW_MAX_FILES_PER_TASK)
-                    )
-                    if not check.passed:
-                        raise FlowBlocked("plan", check.reasons)
+            if self.trace.approve_plan and not self._approve_plan(spec, plan):
+                return self.trace.result
             progress = self.build(spec, plan)
             review = self._final_review(spec, plan)
             result = self.finish(spec, plan, progress, review)
@@ -677,7 +694,7 @@ class Flow:
                 },
                 spec=spec,
                 plan=plan,
-                tasks=getattr(blocked, "progress", progress),
+                tasks=blocked.progress if blocked.progress is not None else progress,
                 partial_diff=self.ws.diff() if self.ws else "",
                 context=self.context_metrics(),
             )
