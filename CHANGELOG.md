@@ -4,6 +4,10 @@ All notable changes to VoxCode. Versions follow [Semantic Versioning](https://se
 
 ## [0.11.0] — Flow: a gated, test-first workflow
 
+### Changed
+- **Interface restyle.** One neutral palette and Inter plus IBM Plex Mono replace the gradients, glows and display fonts (Unbounded, DM Sans). The Flow page is now a session view: a phase track, a collapsible session log, per-file diffs and finish actions.
+- **README.** Plain Markdown: no banner artwork or badge wall. Screenshots of the old interface were removed; the Flow ones were retaken.
+
 ### Added
 - **Flow** (`voxcode flow run`, `/flow`). Brainstorm (spec) → plan → for each task: **red** (write the test, which must fail), **green** (smallest change, tests must pass) and a spec review → final review of the whole change → summary. Inspired by the Superpowers methodology.
 - **Gates are code.** Spec gate (goal and testable criteria), plan gate (no placeholders, at most 5 files per task, test file per task, no cycles, at most 12 tasks), baseline gate (existing tests must pass first), red gate (the new test must fail, not pass and not with a syntax error), scope gate (only the task's files; tests are not editable while implementing), green gate (suite passes) and review gate (critical issues block). Specs and plans that fail are sent back to the model with the reasons.

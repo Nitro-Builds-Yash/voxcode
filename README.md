@@ -1,48 +1,27 @@
-<p align="center">
-  <img src="docs/assets/hero.svg" alt="VoxCode — talk to your codebase, get answers and tested patches back" width="100%">
-</p>
+# VoxCode
 
-<p align="center">
-  <a href="https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Nitro-Builds-Yash/voxcode/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white&labelColor=111010"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-ff2e43?style=for-the-badge&logo=python&logoColor=ff2e43&labelColor=111010">
-  <img alt="Rust core" src="https://img.shields.io/badge/core-rust-ff5a3c?style=for-the-badge&logo=rust&logoColor=ff5a3c&labelColor=111010">
-  <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-ff7b86?style=for-the-badge&labelColor=111010">
-  <a href="https://github.com/Nitro-Builds-Yash/voxcode/pkgs/container/voxcode"><img alt="Docker image" src="https://img.shields.io/badge/ghcr.io-voxcode-f7f4f4?style=for-the-badge&logo=docker&logoColor=f7f4f4&labelColor=111010"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b3001e?style=for-the-badge&labelColor=111010"></a>
-</p>
+Ask a repository questions by voice or text and get answers with sources, or a patch that has been applied, tested and reviewed in a sandbox. It runs locally, works with any model (Ollama by default), and also acts as an MCP server for Claude Code, Cursor and other agents.
 
-<h3 align="center">Ask your repository questions out loud. Get answers with sources,<br>or a patch that's already been applied, tested and reviewed in a sandbox.</h3>
+[![CI](https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-<p align="center">
-  <a href="#quick-start"><b>Quick start</b></a> &nbsp;•&nbsp;
-  <a href="#features"><b>Features</b></a> &nbsp;•&nbsp;
-  <a href="#integrations"><b>Integrations</b></a> &nbsp;•&nbsp;
-  <a href="#how-it-works"><b>How it works</b></a> &nbsp;•&nbsp;
-  <a href="#crew"><b>Agent crew</b></a> &nbsp;•&nbsp;
-  <a href="#flow"><b>Flow</b></a> &nbsp;•&nbsp;
-  <a href="#explore"><b>Map & search</b></a> &nbsp;•&nbsp;
-  <a href="#review"><b>Review</b></a> &nbsp;•&nbsp;
-  <a href="#learning"><b>Learning</b></a> &nbsp;•&nbsp;
-  <a href="#rust-core"><b>Rust core</b></a> &nbsp;•&nbsp;
-  <a href="docs/"><b>Docs</b></a> &nbsp;•&nbsp;
-  <a href="CHANGELOG.md"><b>Changelog</b></a>
-</p>
-
-<br>
-
-<p align="center">
-  <img src="docs/assets/demo.svg" alt="VoxCode in the terminal: index, ask, edit with tests" width="85%">
-</p>
+[Quick start](#quick-start) · [Features](#features) · [Integrations](#integrations) · [How it works](#how-it-works) · [Agent crew](#crew) · [Flow](#flow) · [Map and search](#explore) · [Review](#review) · [Learning](#learning) · [Rust core](#rust-core) · [Docs](docs/) · [Changelog](CHANGELOG.md)
 
 <a id="features"></a>
-<p align="center"><img src="docs/assets/section-features.svg" alt="Features" width="100%"></p>
+## Features
 
-<p align="center">
-  <img src="docs/assets/features.svg" width="100%" alt="Features: voice-first with wake word and barge-in; code-aware hybrid search with a precise call graph and git history; plan-edit-test-repair patches tested in a network-isolated sandbox; Rust core up to 157x faster; any model from Ollama to Anthropic, OpenAI, Gemini, Groq and OpenRouter; private by default with secret redaction and LOCAL_ONLY mode; a crew of agents you can supervise; an interactive codebase map and search playground; one app with a command palette and light and dark themes.">
-</p>
+- **Voice first.** Wake word, barge-in and local speech, or just type.
+- **Code-aware search.** Keyword and vector search fused and reranked, plus a precise call graph and git history.
+- **Patches that are tested.** Plan, edit, test and repair in a network-isolated sandbox. Nothing is written without your accept, and it can be undone.
+- **Rust core.** The hot paths are up to 157x faster than pure Python ([numbers](#rust-core)).
+- **Any model.** Ollama, Anthropic, OpenAI, Gemini, Groq and OpenRouter.
+- **Private by default.** Secrets are redacted before code is sent to a remote model, and `LOCAL_ONLY=true` refuses remote models.
+- **Agents you can supervise.** A [crew](#crew) for research and patches, and [Flow](#flow) for gated, test-first changes.
+- **Web app.** Codebase map, search playground, review pages, a command palette, and light and dark themes.
 
 <a id="quick-start"></a>
-<p align="center"><img src="docs/assets/section-quick-start.svg" alt="Quick start" width="100%"></p>
+## Quick start
 
 ```bash
 git clone https://github.com/Nitro-Builds-Yash/voxcode && cd voxcode
@@ -51,7 +30,7 @@ cp .env.example .env               # pick a provider (Ollama by default, so noth
 voxcode serve                      # web UI → http://127.0.0.1:8000 · API docs → /docs
 ```
 
-Open **http://127.0.0.1:8000** and press **Ctrl/⌘ K** for the command palette.
+Open http://127.0.0.1:8000 and press Ctrl/Cmd+K for the command palette.
 
 | Page | What it's for |
 |---|---|
@@ -71,8 +50,7 @@ voxcode edit "add a docstring to reciprocal_rank_fusion" --tests
 ```
 
 <details>
-<summary><b>⚡ Turn on the Rust core</b></summary>
-<br>
+<summary>Turn on the Rust core</summary>
 
 ```bash
 pip install maturin && pip install ./native
@@ -82,8 +60,7 @@ Needs a Rust toolchain ([rustup.rs](https://rustup.rs)). Everything works withou
 </details>
 
 <details>
-<summary><b>📦 Lighter installs</b></summary>
-<br>
+<summary>Lighter installs</summary>
 
 | Command | You get |
 |---|---|
@@ -95,8 +72,7 @@ Needs a Rust toolchain ([rustup.rs](https://rustup.rs)). Everything works withou
 </details>
 
 <details>
-<summary><b>🐳 Docker</b></summary>
-<br>
+<summary>Docker</summary>
 
 ```bash
 docker pull ghcr.io/nitro-builds-yash/voxcode:latest      # prebuilt image (server + Rust core)
@@ -110,19 +86,18 @@ Index projects by their container path, e.g. `/workspace/my-project`. The image 
 </details>
 
 <a id="integrations"></a>
-<p align="center"><img src="docs/assets/section-integrations.svg" alt="Use it anywhere" width="100%"></p>
+## Integrations
 
-| | Where | How |
-|:---:|---|---|
-| <img src="https://cdn.simpleicons.org/visualstudiocode/007ACC" width="22"> | **VS Code** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> to talk, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> for hands-free, or `@vox` in Chat. The diff opens side by side; say **“accept”**. ([extension](vscode-extension/README.md)) |
-| <img src="https://cdn.simpleicons.org/anthropic/D97757" width="22"> | **Claude Desktop · Claude Code · Cursor** | `voxcode mcp --repo .` exposes search, read, references, git history, propose-edit and apply-patch as MCP tools · `voxcode hook install claude` reviews Claude Code plans in VoxCode |
-| <img src="https://cdn.simpleicons.org/gnubash/4EAA25" width="22"> | **Terminal** | `voxcode index · search · ask · edit · crew · eval · swebench` |
-| <img src="https://cdn.simpleicons.org/fastapi/009688" width="22"> | **HTTP / web UI** | REST + SSE streaming + WebSocket voice, and a web app with Ask, Crew, Map, Search and Reviews; see [docs/api.md](docs/api.md) |
-| <img src="https://cdn.simpleicons.org/github/white" width="22"> | **GitHub** | Apply a change as a new branch or open a pull request directly |
+| Where | How |
+|---|---|
+| **VS Code** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> to talk, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> for hands-free, or `@vox` in Chat. The diff opens side by side; say **“accept”**. ([extension](vscode-extension/README.md)) |
+| **Claude Desktop · Claude Code · Cursor** | `voxcode mcp --repo .` exposes search, read, references, git history, propose-edit and apply-patch as MCP tools · `voxcode hook install claude` reviews Claude Code plans in VoxCode |
+| **Terminal** | `voxcode index · search · ask · edit · crew · eval · swebench` |
+| **HTTP / web UI** | REST + SSE streaming + WebSocket voice, and a web app with Ask, Crew, Map, Search and Reviews; see [docs/api.md](docs/api.md) |
+| **GitHub** | Apply a change as a new branch or open a pull request directly |
 
 <details>
-<summary><b>MCP config snippet</b></summary>
-<br>
+<summary>MCP config snippet</summary>
 
 ```json
 {
@@ -134,24 +109,19 @@ Index projects by their container path, e.g. `/workspace/my-project`. The image 
 </details>
 
 <a id="how-it-works"></a>
-<p align="center"><img src="docs/assets/section-how-it-works.svg" alt="How it works" width="100%"></p>
-
-<p align="center">
-  <img src="docs/assets/pipeline.svg" alt="Speak, understand, retrieve, generate, verify, you decide" width="100%">
-</p>
+## How it works
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'Unbounded, DM Sans, sans-serif','primaryColor':'#111010','primaryTextColor':'#f7f4f4','primaryBorderColor':'#ff2e43','lineColor':'#ff7b86','secondaryColor':'#1a1011','tertiaryColor':'#070707'}}}%%
 flowchart LR
-    V["🎙️ Voice<br/>VAD · wake word · Whisper"] --> P
-    E["🧩 VS Code · MCP · CLI · HTTP"] --> P
+    V["Voice<br/>VAD · wake word · Whisper"] --> P
+    E["VS Code · MCP · CLI · HTTP"] --> P
     P{{"Pipeline<br/>question or change?"}} --> R
-    R["🔎 Retrieval<br/>BM25 + vectors → RRF → rerank<br/>+ call graph + git history"] --> G
-    G["🤖 LLM<br/>any provider · tool calling<br/>prompt caching · redaction"] -->|answer| A["💬 Streamed answer<br/>with sources"]
-    G -->|change| L["📝 Plan → edit"] --> T["🧪 Sandboxed tests<br/>Docker · pytest · cargo"]
+    R["Retrieval<br/>BM25 + vectors → RRF → rerank<br/>+ call graph + git history"] --> G
+    G["LLM<br/>any provider · tool calling<br/>prompt caching · redaction"] -->|answer| A["Streamed answer<br/>with sources"]
+    G -->|change| L["Plan → edit"] --> T["Sandboxed tests<br/>Docker · pytest · cargo"]
     T -->|fail| L
-    T -->|pass| D["✅ You decide<br/>accept · branch · PR · undo"]
-    R -. Rust core .- N[("🦀 voxcode-native")]
+    T -->|pass| D["You decide<br/>accept · branch · PR · undo"]
+    R -. Rust core .- N[("voxcode-native")]
 ```
 
 1. **Speak or type.** Short commands like “undo” are handled instantly; everything else goes to the pipeline.
@@ -165,15 +135,15 @@ For bigger jobs, the [agent crew](#crew) splits the same pipeline across special
 More in [architecture.md](docs/architecture.md).
 
 <a id="crew"></a>
-<p align="center"><img src="docs/assets/section-crew.svg" alt="Agent crew" width="100%"></p>
+## Agent crew
 
 One command, six specialised agents. `voxcode crew "…"` (or the `/crew` page) runs a small team on the task:
 
 ```mermaid
 flowchart LR
-  P[🧭 Planner] --> R1[🔎 Researcher 1] & R2[🔎 Researcher 2] & R3[🔎 Researcher 3]
-  R1 & R2 & R3 -->|question| W[✍️ Writer] --> V[⚖️ Reviewer<br/>groundedness]
-  R1 & R2 & R3 -->|change| C[🛠 Coder] --> T[🧪 Tester<br/>sandbox] --> V2[⚖️ Reviewer<br/>rubric]
+  P[Planner] --> R1[Researcher 1] & R2[Researcher 2] & R3[Researcher 3]
+  R1 & R2 & R3 -->|question| W[Writer] --> V[Reviewer<br/>groundedness]
+  R1 & R2 & R3 -->|change| C[Coder] --> T[Tester<br/>sandbox] --> V2[Reviewer<br/>rubric]
   V2 -->|issues + failing output| C
 ```
 
@@ -182,20 +152,13 @@ flowchart LR
 - **Fully observable.** Every agent's tokens, tool calls and cost are metered under one budget, streamed live and saved for replay.
 - **You stay in charge.** Optionally pause after planning to edit the research questions, flip answer ↔ change, add a note, or reject. Re-run any task, compare two runs side by side, and track outcomes and spend on the insights page.
 
-<p align="center"><img src="docs/assets/crew-patch.png" alt="Crew page: a patch approved by the reviewer, a timeline of six agents, and each agent's tool calls" width="100%"></p>
-
-<table><tr>
-<td width="50%"><img src="docs/assets/crew-approve.png" alt="Approving and editing the crew's plan before it runs"><p align="center"><sub>Approve or edit the plan before the crew starts</sub></p></td>
-<td width="50%"><img src="docs/assets/crew-insights.png" alt="Crew insights: outcomes, tokens per run and per role"><p align="center"><sub>Insights: outcomes, approval rate, where the tokens go</sub></p></td>
-</tr></table>
-
 ```bash
 voxcode crew "how does the review store wait for a decision?" --repo .
 voxcode crew "add input validation to the /index route" --mode change --tests
 ```
 
 <a id="flow"></a>
-<p align="center"><img src="docs/assets/section-flow.svg" alt="Gated workflow" width="100%"></p>
+## Flow
 
 Flow turns a request into a change the way a careful engineer would: agree what "done" means, plan small tasks, write a failing test, make it pass, review. Run it with `voxcode flow run "…"` or on the `/flow` page.
 
@@ -228,12 +191,11 @@ Work happens in a scratch copy of your repo, committed task by task, so a failed
 
 **Not included:** running tasks in parallel with separate agents, implementer statuses such as `DONE_WITH_CONCERNS` or `NEEDS_CONTEXT`, a resumable run ledger, and Superpowers' browser visual companion. Flow runs tasks one at a time, and a blocked run starts over.
 
-<p align="center"><img src="docs/assets/flow-done.png" alt="Flow page: a finished run with the phase steps, gate log, tasks and cost by phase" width="100%"></p>
+![Flow session view: phase track, session log, changed files and finish actions](docs/assets/flow-done.png)
 
-<table><tr>
-<td width="50%"><img src="docs/assets/flow-approval.png" alt="Approving and editing the spec before the plan is written"><p align="center"><sub>Approve or edit the spec and plan</sub></p></td>
-<td width="50%"><img src="docs/assets/flow-blocked.png" alt="A blocked flow: the implementation never passed its test, so nothing was written"><p align="center"><sub>A blocked flow writes nothing to your repo</sub></p></td>
-</tr></table>
+![Approving and editing the spec before the plan is written](docs/assets/flow-approval.png)
+
+![A blocked run: the implementation never passed its test, so nothing was written](docs/assets/flow-blocked.png)
 
 ```bash
 voxcode flow run "add a slugify() helper to textkit" --repo .
@@ -248,24 +210,18 @@ voxcode flow eval --modes flow,crew       # compare on examples/flow-evals with 
 Flow needs a repository with a runnable test suite that passes to start. That is checked first, before any model call, and a failure shows the test output. Python tests run with the repo's own `.venv` or `venv` interpreter when there is one.
 
 <a id="explore"></a>
-<p align="center"><img src="docs/assets/section-explore.svg" alt="See your code" width="100%"></p>
+## Map and search
 
-Every page shares one app shell with a light/dark theme and a **command palette** (`Ctrl/⌘ K`). Type a question and send it to Ask, the crew, search or the map.
+Every page shares one app shell with a light/dark theme and a **command palette** (`Ctrl/Cmd+K`). Type a question and send it to Ask, the crew, search or the map.
 
 **Codebase map** (`/map`). The call graph of your repository, laid out live in the browser with no external libraries. Symbols are sized by how many places call them and clustered by module. Click one to read its code, walk its callers and callees, or hand it to the crew.
 
-<p align="center"><img src="docs/assets/codebase-map.png" alt="Codebase map: an interactive call graph clustered by module" width="100%"></p>
-
 **Search playground** (`/search`). See keyword, semantic and hybrid results side by side, and *why* each hybrid result ranked where it did: which retrievers found it, each one's share of the fused score, the terms it matched, and how often it's called.
 
-<p align="center"><img src="docs/assets/search-playground.png" alt="Search playground: BM25, semantic and hybrid results with ranking explanations" width="100%"></p>
-
 <a id="review"></a>
-<p align="center"><img src="docs/assets/section-review.svg" alt="Review before it runs" width="100%"></p>
+## Review
 
 Before anything touches your code, you review it in the browser: **select text in a plan to comment on it, delete it or replace it, comment on any line of a patch**, then approve or deny. A denial goes back to the agent as structured feedback, and the next version shows exactly what changed. You can also review **by voice**: hold <kbd>V</kbd> and talk, or just say *"approve"*.
-
-<p align="center"><img src="docs/assets/review-plan.png" alt="Annotating a plan: a replacement and a comment, plus overall feedback" width="100%"></p>
 
 It works for **Claude Code's plans too**. One command adds a plan-mode hook, and every plan Claude writes opens here instead of the terminal prompt:
 
@@ -274,35 +230,29 @@ voxcode hook install claude        # PermissionRequest hook on ExitPlanMode (~/.
 voxcode review PLAN.md             # annotate any markdown file or .diff; the feedback is printed when you decide
 ```
 
-| | |
+| Feature | What it does |
 |---|---|
-| 📝 **Plan review** | Comment, delete, replace; versions v1…vN with a "what changed" diff; overall feedback |
-| 🧾 **Code review** | File tree, line-numbered diff, line comments; approving applies the patch (VoxCode's own edits) |
-| 🔁 **Closed loop** | Deny → the agent re-plans with your notes; approve → VoxCode writes the patch and opens it for code review |
-| 🔗 **Share links** | The review is compressed into the link itself, so nothing is uploaded |
-| 🗂 **Archive** | Every decision is kept at `/review`; approved plans can be saved to an **Obsidian** vault (`OBSIDIAN_VAULT`) |
-
-<details>
-<summary><b>Code review screen</b></summary>
-<br>
-<p align="center"><img src="docs/assets/review-diff.png" alt="Reviewing a patch with a line comment" width="100%"></p>
-</details>
+| **Plan review** | Comment, delete, replace; versions v1…vN with a "what changed" diff; overall feedback |
+| **Code review** | File tree, line-numbered diff, line comments; approving applies the patch (VoxCode's own edits) |
+| **Closed loop** | Deny → the agent re-plans with your notes; approve → VoxCode writes the patch and opens it for code review |
+| **Share links** | The review is compressed into the link itself, so nothing is uploaded |
+| **Archive** | Every decision is kept at `/review`; approved plans can be saved to an **Obsidian** vault (`OBSIDIAN_VAULT`) |
 
 The review flow was inspired by [Plannotator](https://github.com/backnotprop/plannotator). Full guide: [docs/review.md](docs/review.md).
 
 <a id="learning"></a>
-<p align="center"><img src="docs/assets/section-learning.svg" alt="It learns from you" width="100%"></p>
+## Learning
 
 VoxCode is a small ML system, not just a prompt around an LLM:
 
-| | What it does | Why it matters |
+| Feature | What it does | Why it matters |
 |---|---|---|
-| 🧠 **Learned ranker** | A pairwise (RankNet-style) learning-to-rank model re-scores search candidates from 13 features (retriever ranks and scores, name/path overlap, test files, call-graph in-degree). It trains itself from your docstrings (inverse cloze task, docstrings hidden from the index) and from every accepted patch and 👍. | Search gets better for *your* codebase the more you use it. Saved only if it beats the plain order on held-out queries. |
-| 🧩 **Contextual retrieval** | At index time an LLM writes one sentence per symbol ("validates a refund record before saving…"), indexed with the code for BM25 and embeddings. Cached by file content. | Questions use different words than code; the sentence bridges them. |
-| 🪜 **Model cascade** | Easy lookups go to a small model; hard, open-ended questions go to the main one. Weak or ungrounded small-model answers are regenerated by the main model. | Lower cost and latency without accepting worse answers. |
-| 🔍 **Hallucination check** | Every answer is checked for identifiers and files that don't exist in the code it was given (`quality.groundedness`). | Unsupported names are flagged in VS Code instead of silently trusted. |
-| ⚡ **Answer cache** | Repeated questions return instantly until the index changes; near-duplicates match by embedding. | Zero tokens for the second ask. |
-| 🎯 **Intent model** | Logistic regression on word n-grams decides answer vs. edit vs. tests, falling back to keyword rules when unsure. | "the login is broken when…" is a fix, not small talk. |
+| **Learned ranker** | A pairwise (RankNet-style) learning-to-rank model re-scores search candidates from 13 features (retriever ranks and scores, name/path overlap, test files, call-graph in-degree). It trains itself from your docstrings (inverse cloze task, docstrings hidden from the index) and from every accepted patch. | Search gets better for *your* codebase the more you use it. Saved only if it beats the plain order on held-out queries. |
+| **Contextual retrieval** | At index time an LLM writes one sentence per symbol ("validates a refund record before saving…"), indexed with the code for BM25 and embeddings. Cached by file content. | Questions use different words than code; the sentence bridges them. |
+| **Model cascade** | Easy lookups go to a small model; hard, open-ended questions go to the main one. Weak or ungrounded small-model answers are regenerated by the main model. | Lower cost and latency without accepting worse answers. |
+| **Hallucination check** | Every answer is checked for identifiers and files that don't exist in the code it was given (`quality.groundedness`). | Unsupported names are flagged in VS Code instead of silently trusted. |
+| **Answer cache** | Repeated questions return instantly until the index changes; near-duplicates match by embedding. | Zero tokens for the second ask. |
+| **Intent model** | Logistic regression on word n-grams decides answer vs. edit vs. tests, falling back to keyword rules when unsure. | "the login is broken when…" is a fix, not small talk. |
 
 ```bash
 voxcode train-ranker            # train now (docstrings + feedback) and print held-out metrics and weights
@@ -310,18 +260,24 @@ voxcode eval --learning         # leave-one-out: does learning from feedback hel
 ```
 
 <a id="rust-core"></a>
-<p align="center"><img src="docs/assets/section-rust-core.svg" alt="Rust core" width="100%"></p>
+## Rust core
 
-<p align="center">
-  <img src="docs/assets/rust-bench.svg" alt="Rust core speed-ups over pure Python" width="85%">
-</p>
+Measured in CI on a 2-core GitHub runner:
+
+| Task | Python | Rust | Speed-up |
+|---|---:|---:|---:|
+| BM25 search (4 queries) | 43.2 ms | 0.3 ms | 157x |
+| Voice activity detection (60 s) | 16.4 ms | 1.3 ms | 12x |
+| Build search index (20k chunks) | 2,029.9 ms | 401.0 ms | 5.1x |
+| Scan repository (175 files) | 31.5 ms | 6.3 ms | 5.0x |
+| Redact secrets (0.5 MB) | 205.7 ms | 52.5 ms | 3.9x |
 
 The hot paths live in [`native/`](native/) as a PyO3 extension: one abi3 wheel per platform covers Python 3.10+. Parity tests run every function through both the Rust and Python implementations and require identical output, so switching backends never changes a search result. Reproduce the numbers with `python scripts/bench_native.py`.
 
 VoxCode also works **on** Rust projects: `impl`-aware symbols, a call graph from rust-analyzer (or a built-in resolver for `use`/`crate::`/`Self::` paths), and `cargo test` inside the repair loop.
 
 <a id="benchmarks"></a>
-<p align="center"><img src="docs/assets/section-benchmarks.svg" alt="Measured, not guessed" width="100%"></p>
+## Benchmarks
 
 | Benchmark | What it checks | Run |
 |---|---|---|
@@ -334,11 +290,11 @@ VoxCode also works **on** Rust projects: `impl`-aware symbols, a call graph from
 | Rust vs Python | Speed and byte-identical results | `python scripts/bench_native.py` |
 
 <a id="layout"></a>
-<p align="center"><img src="docs/assets/section-layout.svg" alt="Project layout" width="100%"></p>
+## Project layout
 
 ```text
 voxcode/
-├── voxcode/              🐍 Python package
+├── voxcode/              Python package
 │   ├── api/              FastAPI routes, auth, SSE/WebSocket streaming
 │   ├── agent/            Q&A pipeline, planner, edit loop, tool agent, memory
 │   ├── crew/             multi-agent crew: roles, metering, live traces
@@ -354,18 +310,18 @@ voxcode/
 │   ├── monitoring/       Prometheus metrics, OpenTelemetry tracing
 │   ├── evaluation/       retrieval, SWE-bench and answer-quality benchmarks
 │   └── ui/               web app: Ask, Crew, Map, Search, Reviews + shared shell
-├── native/               🦀 Rust core (PyO3 + maturin)
-├── vscode-extension/     🧩 VS Code extension (TypeScript)
-├── tests/                ✅ unit/ and integration/ (no models or network needed)
-├── deploy/               🐳 Dockerfile, docker-compose, Prometheus + Grafana
-├── docs/                 📚 architecture, API, configuration, images
+├── native/               Rust core (PyO3 + maturin)
+├── vscode-extension/     VS Code extension (TypeScript)
+├── tests/                unit/ and integration/ (no models or network needed)
+├── deploy/               Dockerfile, docker-compose, Prometheus + Grafana
+├── docs/                 architecture, API, configuration, images
 ├── examples/             a tiny project to try VoxCode on
 ├── requirements/         pinned install sets (base, CUDA)
 └── scripts/              launchers and the native benchmark
 ```
 
 <a id="development"></a>
-<p align="center"><img src="docs/assets/section-development.svg" alt="Development" width="100%"></p>
+## Development
 
 ```bash
 pip install -e ".[dev]" && pre-commit install
@@ -377,8 +333,7 @@ cd native && cargo test && cargo clippy    # Rust core
 CI runs all of this on Python 3.10 and 3.12, builds the Rust core and the VS Code extension, and runs the benchmarks. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 <details>
-<summary><b>🔒 Security model</b></summary>
-<br>
+<summary>Security model</summary>
 
 * Runs on `127.0.0.1`; requests from other websites are rejected, so a page in your browser cannot drive VoxCode.
 * Requests must be addressed to `localhost` / `127.0.0.1` / `::1` (or a name in `ALLOWED_HOSTS`), which blocks DNS-rebinding attacks.
@@ -388,9 +343,6 @@ CI runs all of this on Python 3.10 and 3.12, builds the Rust core and the VS Cod
 * Sandboxed tests run in Docker with no network, capped memory and CPU, as a non-root user.
 </details>
 
-<p align="center">
-  <br>
-  <b>If VoxCode saves you a context switch, a ⭐ helps others find it.</b>
-  <br><br>
-  <a href="LICENSE">MIT</a> © <a href="https://github.com/Nitro-Builds-Yash">Athota Yashwanth</a>
-</p>
+## License
+
+[MIT](LICENSE) © [Athota Yashwanth](https://github.com/Nitro-Builds-Yash)
