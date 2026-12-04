@@ -70,7 +70,12 @@ Failures are fed back together with the rejected patch. Nothing is written until
 | [`voxcode/voice`](../voxcode/voice) | Whisper STT, microphone recorder, voice commands, TTS, tone analysis |
 | [`voxcode/core`](../voxcode/core) | model registry, repository identity and path checks, JSON extraction |
 | [`voxcode/evaluation`](../voxcode/evaluation) | retrieval benchmark and its question set |
-| [`voxcode/ui`](../voxcode/ui) | single-page web UI served at `/` |
+| [`voxcode/crew`](../voxcode/crew) | the multi-agent crew: roles, metering, live traces |
+| [`voxcode/flow`](../voxcode/flow) | the test-first workflow: engine, gates, skills, workspaces, finish actions, evals |
+| [`voxcode/learning`](../voxcode/learning) | learned ranker, relevance feedback, training |
+| [`voxcode/review`](../voxcode/review) | plan and patch review, the Claude Code hook, archive |
+| [`voxcode/integrations`](../voxcode/integrations) | MCP server, GitHub branches and pull requests |
+| [`voxcode/ui`](../voxcode/ui) | the web app (Ask, Crew, Flow, Map, Search, Reviews) and its shared shell |
 
 ## v0.5: agent platform
 
@@ -111,3 +116,15 @@ docstrings ─> inverse-cloze queries (docstrings hidden from the index) ─┘
 ```
 
 The ranker is linear on purpose: 13 weights you can read (`voxcode train-ranker` prints them), with no new dependencies, and training takes milliseconds. Chunk-type features were removed after the first experiment: self-supervised answers are always documented definitions, so such a flag learned the dataset's bias (weight +1.48) instead of relevance.
+
+## v0.11: Flow
+
+Flow (`voxcode/flow/engine.py`) runs a request through setup, brainstorm, plan, then red, green and review for each task, and a final review. Each step in between is checked by code in `gates.py`, not by asking the model whether it went well:
+
+```
+setup (baseline tests must pass) ─> brainstorm ─> spec gate ─> plan ─> plan gate
+  └─ per task: red (test must fail) ─> green (tests must pass, only the task's files) ─> review ─> fix loop
+  └─ final review of the whole change ─> docs written into the patch ─> finish (merge | pr | keep | discard)
+```
+
+Work happens in a scratch copy (`Workspace`) or a git worktree (`GitWorktree`), so a blocked run leaves your repository alone. Skills are short markdown files in `voxcode/flow/skills/`, and `skills.py` loads only the one for the current phase. A flow is stored as an ordinary trace, so the crew's events and apply endpoints work for it too.
