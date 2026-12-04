@@ -90,7 +90,6 @@ def build_chunks(
     return _window_chunks(file_path, lines, language, "section", file_path, 1, max_lines)
 
 
-# ----------------------------------------------------------------- code
 def _code_chunks(file_path: str, lines: list[str], language: str, max_lines: int) -> list[CodeChunk]:
     symbols = extract_symbols("\n".join(lines), language)
     chunks: list[CodeChunk] = []
@@ -163,7 +162,6 @@ def _module_name(file_path: str) -> str:
     return file_path.rsplit("/", 1)[-1]
 
 
-# -------------------------------------------------------------- markdown
 def _markdown_chunks(file_path: str, lines: list[str], max_lines: int) -> list[CodeChunk]:
     chunks: list[CodeChunk] = []
     title = _module_name(file_path)
@@ -185,7 +183,6 @@ def _markdown_chunks(file_path: str, lines: list[str], max_lines: int) -> list[C
     return [c for c in chunks if c.content.strip()]
 
 
-# --------------------------------------------------------------- helpers
 def _window_chunks(
     file_path: str,
     lines: list[str],

@@ -170,7 +170,6 @@ class EditAgent:
             plan,
         )
 
-    # ------------------------------------------------------------ helpers
     def _build_context(self, request: AgentRequest, repo: Path, extra_files: list[str] | None = None):
         retriever = self.runtimes.retriever(request.repository_key)
         results = retriever.search(request.query)

@@ -76,7 +76,6 @@ def _prices() -> dict[str, dict[str, float]]:
 
 
 class Metrics:
-    # ------------------------------------------------------- requests
     @staticmethod
     def record_request():
         REQUESTS_TOTAL.inc()
@@ -93,7 +92,6 @@ class Metrics:
     def decrement_sessions():
         ACTIVE_SESSIONS.dec()
 
-    # --------------------------------------------------------- stages
     @staticmethod
     def stage(name: str, **attributes):
         return _stage(name, **attributes)
@@ -142,7 +140,6 @@ class Metrics:
         if timings is not None:
             timings["first_token"] = round(seconds * 1000, 1)
 
-    # ---------------------------------------------------------- sizes
     @staticmethod
     def record_context_size(size: int):
         CONTEXT_SIZE_BYTES.observe(size)
@@ -155,7 +152,6 @@ class Metrics:
     def record_retrieved_chunks(chunks: int):
         RETRIEVED_CHUNKS_COUNT.observe(chunks)
 
-    # -------------------------------------------------- tokens / cost
     @staticmethod
     def record_tokens(provider: str, model: str, usage) -> None:
         for kind in ("input", "output", "cache_read", "cache_write"):

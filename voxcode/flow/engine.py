@@ -94,7 +94,6 @@ class Flow:
         self.notes = ""
         self._tests: list[str] | None = None
 
-    # ------------------------------------------------------------ plumbing
     def _provider(self, agent: str) -> MeteredProvider:
         return MeteredProvider(self._base, self.trace, agent)
 
@@ -169,7 +168,6 @@ class Flow:
         )
         return result
 
-    # ------------------------------------------------------------ human decisions
     def _approve(self, stage: str, payload: dict) -> dict | None:
         self.trace.emit("you", "start", f"Waiting for you to approve the {stage}", stage=stage)
         decision = self.trace.await_decision({"stage": stage, **payload}, settings.CREW_APPROVAL_TIMEOUT)
@@ -182,7 +180,6 @@ class Flow:
         self.trace.emit("you", "result", f"Approved the {stage}")
         return decision
 
-    # ------------------------------------------------------------ brainstorm
     def _research(self) -> str:
         from voxcode.crew.crew import Crew
 
@@ -210,7 +207,6 @@ class Flow:
             self.trace.record_retry()
         raise FlowBlocked("brainstorm", result.reasons)
 
-    # ------------------------------------------------------------ plan
     def _existing_tests(self) -> list[str]:
         """Up to 25 test files, so the planner and tester can copy the project's conventions."""
         if self._tests is None:
@@ -284,7 +280,6 @@ class Flow:
             self.trace.record_retry()
         raise FlowBlocked("plan", result.reasons)
 
-    # ------------------------------------------------------------ build
     def _context(self, spec: dict, task: dict) -> str:
         return (
             f"OVERALL GOAL: {spec['goal']}\nACCEPTANCE CRITERIA:\n{_bullets(spec['acceptance'])}\n\n"
@@ -512,7 +507,6 @@ class Flow:
             self.trace.emit("flow", "task", f"{task['id']} done: {task['title']}", task=task["id"])
         return progress
 
-    # ------------------------------------------------------------ finish
     def _final_review(self, spec: dict, plan: dict) -> dict:
         """Stage two of review, once, on the whole change; one fix round if it finds critical issues."""
         assert self.ws is not None
@@ -591,7 +585,6 @@ class Flow:
             "estimated": True,
         }
 
-    # ------------------------------------------------------------ run
     def _setup(self) -> None:
         """Make the workspace and prove the existing tests pass, before spending any model tokens."""
         self._phase("setup")

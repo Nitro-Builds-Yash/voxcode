@@ -53,7 +53,6 @@ class StepExecutor:
             executed.append(step)
         return ExecutionResult(success=True, context=context, executed_steps=executed)
 
-    # -------------------------------------------------------------- steps
     def _retrieve(self, context: ExecutionContext) -> None:
         query = context.request.query
         extra: list[str] = []

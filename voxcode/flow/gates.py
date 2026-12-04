@@ -62,9 +62,6 @@ def _safe_path(path: str) -> bool:
     return bool(path) and not pure.is_absolute() and ".." not in pure.parts
 
 
-# ---------------------------------------------------------------- spec
-
-
 def _approaches(value) -> list[dict]:
     if isinstance(value, dict):  # {"Name": "summary", ...}
         value = [{"name": k, "summary": v} for k, v in value.items()]
@@ -136,9 +133,6 @@ def check_spec(spec: dict) -> GateResult:
             reasons.append("Every approach needs a name and a summary.")
             break
     return GateResult("spec", not reasons, reasons)
-
-
-# ---------------------------------------------------------------- plan
 
 
 def normalize_plan(raw: dict | None) -> dict:
@@ -222,9 +216,6 @@ def order_tasks(tasks: list[dict]) -> list[dict] | None:
         done.add(nxt["id"])
         pending.remove(nxt)
     return ordered
-
-
-# ---------------------------------------------------------------- patches and tests
 
 
 def check_scope(

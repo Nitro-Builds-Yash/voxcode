@@ -7,7 +7,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # ----------------------------------------------------------------- app
     APP_NAME: str = "VoxCode"
     APP_VERSION: str = "0.11.0"
     DEBUG: bool = False
@@ -18,7 +17,6 @@ class Settings(BaseSettings):
     # Indexes, vectors and caches (kept out of the repositories you index).
     VOXCODE_HOME: str = "~/.voxcode"
 
-    # ------------------------------------------------------------ security
     # Browser origins allowed to call the API (comma separated). Requests
     # from the server's own origin (the bundled UI) and requests with no
     # Origin header (VS Code extension, curl) are always allowed.
@@ -34,25 +32,21 @@ class Settings(BaseSettings):
     # edited. Empty means any directory except the filesystem root.
     ALLOWED_REPO_ROOTS: str = ""
 
-    # ------------------------------------------------------------ indexing
     MAX_FILE_BYTES: int = 1_000_000
     MAX_CHUNK_LINES: int = 120
     WATCH_ENABLED: bool = False
     WATCH_DEBOUNCE_SECONDS: float = 2.0
 
-    # ----------------------------------------------------------- embedding
     EMBEDDING_MODEL: str = "BAAI/bge-small-en-v1.5"
     # Without the `ml` extra, train a small semantic model (LSA) on each repository for hybrid search.
     LOCAL_SEMANTIC: bool = True
     EMBEDDING_BATCH_SIZE: int = 64
 
-    # ------------------------------------------------------------ reranker
     RERANK_ENABLED: bool = True
     RERANK_MODEL: str = "BAAI/bge-reranker-base"
     # Pin the reranker to a Hugging Face commit (supply-chain safety); empty = latest.
     RERANK_MODEL_REVISION: str = ""
 
-    # ----------------------------------------------------------- retrieval
     DEFAULT_TOP_K: int = 8
     RETRIEVAL_CANDIDATES: int = 30
     # Model cascade: easy questions go to a small model first and escalate to
@@ -113,7 +107,6 @@ class Settings(BaseSettings):
     BACKGROUND_CALL_GRAPH: bool = True
     GIT_HISTORY_COMMITS: int = 300
 
-    # ------------------------------------------------------------ provider
     DEFAULT_PROVIDER: str = "ollama"
     PROVIDER_TIMEOUT_SECONDS: float = 120.0
     MAX_OUTPUT_TOKENS: int = 8192
@@ -147,7 +140,6 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = Field(default="", repr=False)
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
 
-    # -------------------------------------------------------------- qdrant
     # "local" stores vectors under VOXCODE_HOME; "server" talks to a Qdrant
     # server at QDRANT_HOST:QDRANT_PORT (used by docker-compose).
     QDRANT_MODE: str = "local"
@@ -155,7 +147,6 @@ class Settings(BaseSettings):
     QDRANT_PORT: int = 6333
     QDRANT_COLLECTION_PREFIX: str = "voxcode"
 
-    # -------------------------------------------------------------- memory
     # "auto" uses Redis when reachable and falls back to in-process memory.
     MEMORY_BACKEND: str = "auto"
     REDIS_HOST: str = "localhost"
@@ -163,7 +154,6 @@ class Settings(BaseSettings):
     MEMORY_TTL_SECONDS: int = 7 * 24 * 3600
     MEMORY_MAX_MESSAGES: int = 50
 
-    # --------------------------------------------------------------- voice
     EMOTION_ENABLED: bool = True
     WHISPER_MODEL: str = "base"
     WHISPER_DEVICE: str = "cpu"
@@ -181,7 +171,6 @@ class Settings(BaseSettings):
     WAKE_WORD: str = ""
     WAKE_WORD_THRESHOLD: float = 0.5
 
-    # ---------------------------------------------------------- code edits
     EDIT_MAX_ATTEMPTS: int = 3
     TEST_TIMEOUT_SECONDS: int = 180
     # Draft a reviewable plan before multi-file edits.
@@ -195,12 +184,10 @@ class Settings(BaseSettings):
     # Used by branch + pull-request mode (/agent/apply with create_pr).
     GITHUB_TOKEN: str = Field(default="", repr=False)
 
-    # ------------------------------------------------------- observability
     OTEL_ENABLED: bool = False
     OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://localhost:4318/v1/traces"
     OTEL_SERVICE_NAME: str = "voxcode"
 
-    # ------------------------------------------------------------- helpers
     @staticmethod
     def _split(value: str) -> list[str]:
         return [item.strip() for item in value.split(",") if item.strip()]

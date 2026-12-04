@@ -2,8 +2,8 @@
 
 ```mermaid
 flowchart LR
-    mic([🎙️ Voice]) --> stt[Whisper STT]
-    txt([⌨️ Text]) --> intent
+    mic([Voice]) --> stt[Whisper STT]
+    txt([Text]) --> intent
     stt --> cmd{Voice command?}
     cmd -- yes --> action[Editor action<br/>accept · undo · next file · run tests]
     cmd -- no --> intent{Question or change?}
@@ -19,13 +19,13 @@ flowchart LR
     intent -- change --> retrieval
     graph --> ctx[Token-budgeted context]
 
-    ctx --> llm[LLM, streamed] --> answer([💬 Answer + spoken reply])
+    ctx --> llm[LLM, streamed] --> answer([Answer + spoken reply])
     ctx --> coder[Coder: unified diff]
     coder --> check{git apply --check}
     check -- fails --> coder
     check -- ok --> tests[Tests in a sandbox copy] --> review{LLM review}
     review -- rejected --> coder
-    review -- approved --> diff([🔍 Diff view: accept / reject / undo])
+    review -- approved --> diff([Diff view: accept / reject / undo])
 ```
 
 ## Indexing

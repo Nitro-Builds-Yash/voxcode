@@ -1,9 +1,6 @@
 from prometheus_client import Counter, Gauge, Histogram
 
-# ==========================================================
 # Requests
-# ==========================================================
-
 REQUESTS_TOTAL = Counter(
     "agent_requests_total",
     "Total number of agent requests",
@@ -19,10 +16,7 @@ ACTIVE_SESSIONS = Gauge(
     "Current active sessions",
 )
 
-# ==========================================================
 # Pipeline Timing
-# ==========================================================
-
 PIPELINE_DURATION = Histogram(
     "pipeline_duration_seconds",
     "Entire agent pipeline execution time",
@@ -64,10 +58,7 @@ GENERATION_DURATION = Histogram(
     ["provider", "model"],
 )
 
-# ==========================================================
 # Retrieval Quality
-# ==========================================================
-
 RETRIEVED_CHUNKS_COUNT = Histogram(
     "retrieved_chunks",
     "Number of retrieved chunks",
@@ -83,10 +74,7 @@ PROMPT_SIZE_BYTES = Histogram(
     "Prompt size in bytes",
 )
 
-# ==========================================================
 # Tokens, cost and privacy
-# ==========================================================
-
 LLM_TOKENS_TOTAL = Counter(
     "llm_tokens_total",
     "LLM tokens by provider, model and kind (input, output, cache_read, cache_write)",

@@ -138,7 +138,6 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-# ------------------------------------------------------------------ commands
 # Each returns a process exit code. Repository commands run in a short-lived
 # process, so the precise call graph is built before exiting (a background
 # thread would die with the process and leave the index on name matching).
