@@ -204,7 +204,6 @@ class ToolAgent:
             "tool_mode": mode,
         }
 
-    # ------------------------------------------------------------ native
     def _native(self, provider, tools: CodeTools, request: AgentRequest, history: str):
         system = build_system_prompt(NATIVE_RULES, request.directive)
         first = f"CONVERSATION SO FAR:\n{history}\n\n{request.query}" if history else request.query
@@ -230,7 +229,6 @@ class ToolAgent:
         )
         return provider.chat(system, messages, []).text.strip()
 
-    # -------------------------------------------------------- JSON loop
     def _json_loop(self, provider, tools: CodeTools, request: AgentRequest, history: str):
         system = build_system_prompt(JSON_RULES, request.directive)
         transcript = [

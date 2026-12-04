@@ -33,7 +33,6 @@ class ReviewStore:
     def root(self) -> Path:
         return self._root or paths.DATA_DIR / "reviews"
 
-    # ---------------------------------------------------------- storage
     def _save(self, review: Review) -> None:
         review.updated = time.time()
         try:
@@ -81,7 +80,6 @@ class ReviewStore:
                 return review
         return None
 
-    # -------------------------------------------------------- mutations
     def create(
         self, kind: str, content: str, title: str, source: str = "voxcode", meta: dict | None = None
     ) -> Review:

@@ -69,7 +69,6 @@ class Crew:
         self.trace, self.repo, self.key, self.run_tests = trace, repo, repository_key, run_tests
         self._base = registry.get_provider()
 
-    # ------------------------------------------------------------ helpers
     def _provider(self, agent: str) -> MeteredProvider:
         return MeteredProvider(self._base, self.trace, agent)
 
@@ -84,7 +83,6 @@ class Crew:
     def _ask(self, agent: str, system: str, user: str) -> str:
         return self._provider(agent).generate(_prompt(system, user)).response.strip()
 
-    # ------------------------------------------------------------ roles
     def plan(self) -> dict[str, Any]:
         self.trace.emit("planner", "start", "Reading the task")
         reply = self._ask("planner", PLANNER.format(n=settings.CREW_MAX_RESEARCHERS), self.trace.task)
@@ -306,7 +304,6 @@ class Crew:
                 feedback += "\n\nFailing test output:\n" + tests["output"][-1500:]
         return best
 
-    # ------------------------------------------------------------ run
     def run(self) -> dict:
         try:
             plan = self.plan()

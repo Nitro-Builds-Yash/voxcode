@@ -14,7 +14,7 @@ before anything changes your code. The flow is inspired by
 
 Keyboard: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> approves, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> denies, and holding <kbd>V</kbd> records voice.
 
-**Voice.** Hold <kbd>V</kbd> (or click 🎙) and talk; the speech is transcribed by VoxCode's local Whisper.
+**Voice.** Hold <kbd>V</kbd> (or click the microphone button) and talk; the speech is transcribed by VoxCode's local Whisper.
 With text selected, what you say becomes a comment on it; otherwise it's added to the overall feedback.
 Saying *"approve"* / *"looks good"* approves; *"deny, use Redis instead"* denies with that note.
 

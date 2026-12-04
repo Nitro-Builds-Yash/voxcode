@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoxCode · Flow</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/shell.css">
+<script src="/static/shell.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg0); color: var(--text); font: 13.5px/1.5 var(--sans); }
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 0 20px; height: 48px; background: var(--hdr); border-bottom: 1px solid var(--border); }
+  .crumb { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .crumb b { color: var(--text); font-weight: 600; } .crumb i { font-style: normal; color: var(--faint); margin: 0 6px; }
+  .chip { font: 500 11.5px var(--mono); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); color: var(--faint); }
+  .chip.running { color: var(--sky); border-color: var(--sky); } .chip.done { color: var(--mint); border-color: var(--mint); }
+  .chip.failed, .chip.cancelled, .chip.blocked { color: var(--red); border-color: var(--red); } .chip.waiting { color: var(--amber); border-color: var(--amber); }
+  a.nav { color: var(--muted); text-decoration: none; font-size: 13px; } a.nav:hover { color: var(--text); }
+  main { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; padding: 20px; max-width: 1480px; margin: 0 auto; align-items: start; }
+  aside, section { min-width: 0; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 14px; overflow-wrap: anywhere; }
+  h3.side { font: 600 12px var(--sans); color: var(--muted); margin: 0 0 10px; }
+  textarea, input[type=text] { width: 100%; background: var(--bg0); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: 13.5px var(--sans); }
+  textarea { resize: vertical; min-height: 84px; } textarea:focus, input:focus { outline: 1px solid var(--sky); border-color: var(--sky); }
+  label { font-size: 12.5px; color: var(--muted); display: block; margin: 10px 0 4px; }
+  label.opt { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; line-height: 1.35; } label.opt input { margin-top: 2px; }
+  button { font: 500 13px var(--sans); color: var(--text); background: var(--card2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 11px; cursor: pointer; }
+  button:hover { border-color: var(--faint); }
+  button.primary { background: var(--text); color: var(--bg0); border: 0; width: 100%; padding: 9px; margin-top: 12px; font-weight: 600; }
+  button.go { background: var(--mint); color: #06210e; border: 0; font-weight: 600; } button.no { color: var(--red); border-color: var(--red); background: transparent; } button:disabled { opacity: .5; cursor: default; }
+  a { color: var(--sky); }
+  code, .mono { font-family: var(--mono); font-size: .92em; }
+  #runs { max-height: 36vh; overflow: auto; margin: 0 -6px; }
+  .runs a { display: flex; gap: 9px; align-items: flex-start; padding: 7px 8px; border-radius: 6px; text-decoration: none; color: var(--muted); }
+  .runs a:hover, .runs a.on { background: var(--card2); color: var(--text); }
+  .runs .tx { min-width: 0; display: block; } .runs .t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; } .runs .m { display: block; font: 11.5px var(--mono); color: var(--faint); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--faint); } .dot.running { background: var(--sky); } .dot.done { background: var(--mint); } .dot.blocked, .dot.failed { background: var(--red); }
+  details.skills > summary { cursor: pointer; font: 600 12px var(--sans); color: var(--muted); } details.skills[open] > summary { margin-bottom: 10px; }
+  .hbar { display: grid; grid-template-columns: 96px 1fr 40px; gap: 8px; align-items: center; font-size: 12.5px; margin: 4px 0; } .hbar .tr { height: 6px; border-radius: 3px; background: var(--card2); overflow: hidden; } .hbar .tr i { display: block; height: 100%; background: var(--faint); }
+  .hbar .n { font: 11.5px var(--mono); color: var(--faint); text-align: right; } .faint { color: var(--faint); }
+
+  .title { font: 600 18px/1.35 var(--sans); margin: 0 0 6px; overflow-wrap: anywhere; }
+  .meta { display: flex; gap: 6px 16px; flex-wrap: wrap; color: var(--faint); font: 12px var(--mono); margin-bottom: 14px; } .meta b { color: var(--muted); font-weight: 500; }
+  .track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 14px; }
+  .track div { font: 11.5px var(--mono); color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .track i { display: block; height: 3px; border-radius: 2px; background: var(--border); margin-bottom: 5px; }
+  .track .done { color: var(--muted); } .track .done i { background: var(--mint); } .track .now { color: var(--text); } .track .now i { background: var(--sky); } .track .bad { color: var(--red); } .track .bad i { background: var(--red); }
+  .track small { display: block; color: var(--faint); font-size: 11px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 10px 14px; margin-bottom: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; color: var(--faint); }
+  .stats b { color: var(--text); font: 600 13px var(--mono); margin-right: 4px; }
+
+  .log { background: var(--card); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; overflow: hidden; }
+  .log > h3 { margin: 0; padding: 10px 14px; font: 600 12px var(--sans); color: var(--muted); border-bottom: 1px solid var(--border); }
+  .seg { border-bottom: 1px solid var(--border); } .seg:last-child { border-bottom: 0; }
+  .seg > .sh { display: flex; align-items: center; gap: 10px; padding: 9px 14px; cursor: pointer; user-select: none; } .seg > .sh:hover { background: var(--card2); }
+  .seg .si { width: 16px; text-align: center; font: 600 13px var(--mono); flex: none; } .si.done { color: var(--mint); } .si.bad { color: var(--red); } .si.now { color: var(--sky); } .si.wait { color: var(--amber); }
+  .seg .sn { font-weight: 600; } .seg .sk { font: 12px var(--mono); color: var(--faint); } .seg .sr { margin-left: auto; font: 12px var(--mono); color: var(--faint); white-space: nowrap; }
+  .seg .sb { padding: 2px 14px 10px 40px; } .seg.closed .sb { display: none; }
+  .ev { display: grid; grid-template-columns: 44px 14px minmax(0, 1fr); gap: 8px; padding: 2px 0; font-size: 13px; }
+  .ev .tm { font: 11.5px var(--mono); color: var(--faint); padding-top: 1px; } .ev .ic { font: 600 12px var(--mono); text-align: center; color: var(--faint); }
+  .ev.ok .ic { color: var(--mint); } .ev.no .ic, .ev.err .ic { color: var(--red); } .ev.no .tx, .ev.err .tx { color: var(--red); }
+  .ev .who { font: 11.5px var(--mono); color: var(--faint); margin-right: 8px; }
+  .ev ul { margin: 3px 0 2px 18px; padding: 0; color: var(--muted); }
+  .ev details { margin: 3px 0; } .ev summary { cursor: pointer; color: var(--faint); font: 12px var(--mono); } .ev summary:hover { color: var(--text); }
+  pre.code { background: var(--bg0); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; overflow: auto; font: 12px/1.55 var(--mono); max-height: 320px; margin: 6px 0; white-space: pre; }
+  .kv { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg0); font-size: 12.5px; } .kv b { font-weight: 600; } .kv ul { margin: 2px 0 6px 18px; padding: 0; color: var(--muted); } .kv .sub { color: var(--faint); }
+
+  .files { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin: 10px 0; }
+  .files details { border-bottom: 1px solid var(--border); } .files details:last-child { border-bottom: 0; }
+  .files summary { display: flex; gap: 10px; align-items: center; padding: 7px 12px; cursor: pointer; font: 12.5px var(--mono); background: var(--card2); } .files summary .p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .files .a { color: var(--mint); } .files .d { color: var(--red); } .files .nw { color: var(--sky); font-size: 11px; }
+  .files pre { margin: 0; padding: 8px 0; overflow: auto; font: 12px/1.55 var(--mono); max-height: 380px; background: var(--bg0); }
+  .files pre span { display: block; padding: 0 12px; white-space: pre; min-width: max-content; } .files .add { background: rgba(63,185,80,.13); color: var(--mint); } .files .del { background: rgba(248,81,73,.12); color: var(--red); } .files .hk { color: var(--sky); }
+  .badge { font: 500 11.5px var(--mono); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); margin-right: 6px; color: var(--muted); } .badge.ok { color: var(--mint); border-color: var(--mint); }
+  .approve { border-color: var(--amber); } .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .task { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); } .task:last-of-type { border-bottom: 0; } .task input { margin-top: 4px; } .task small { color: var(--faint); display: block; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; } .t th { text-align: left; font: 500 11.5px var(--sans); color: var(--faint); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .t td { padding: 6px 8px; border-bottom: 1px solid var(--border); } .t tr:last-child td { border-bottom: 0; } .t .num { font-family: var(--mono); text-align: right; } .t th.num { text-align: right; }
+  .st-done { color: var(--mint); } .st-blocked { color: var(--red); } .st-running { color: var(--sky); } .st-pending { color: var(--faint); }
+  .empty { padding: 44px 8px; max-width: 560px; } .empty h1 { font: 600 20px var(--sans); margin: 0 0 8px; } .empty p { color: var(--muted); margin: 0 0 10px; } .empty .flowline { font: 12.5px var(--mono); color: var(--faint); margin: 14px 0; }
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } .panel table { display: block; overflow-x: auto; } }
+  @media (max-width: 560px) { .track div { font-size: 10px; } .track small { display: none; } .seg .sb { padding-left: 14px; } main { padding: 12px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="crumb"><b>Flow</b><span id="crumbTask"></span></div>
+  <span class="chip" id="status" style="display:none"></span>
+  <a class="nav" href="/flow">New session</a>
+</header>
+<main>
+  <aside>
+    <div class="panel">
+      <h3 class="side">New session</h3>
+      <textarea id="task" placeholder="Describe the change to make"></textarea>
+      <label for="repo">Repository</label>
+      <input type="text" id="repo" placeholder="/path/to/repo">
+      <label class="opt" title="Pause for your answers, the spec and the plan before any code is written"><input type="checkbox" id="approve"><span>Review the design and plan before building</span></label>
+      <label class="opt" title="Work on a new branch in .worktrees/. Finish by merging, opening a pull request, keeping it or discarding it"><input type="checkbox" id="worktree"><span>Use a git worktree <span class="faint">(needs a commit)</span></span></label>
+      <label class="opt" title="Also check code quality on every task, not only once at the end. Slower and costs more tokens"><input type="checkbox" id="thorough"><span>Review quality on every task</span></label>
+      <button class="primary" id="go">Start</button>
+    </div>
+    <div class="panel"><h3 class="side">Sessions</h3><div id="runs" class="runs"></div></div>
+    <div class="panel"><details class="skills"><summary>Skills loaded per phase</summary><div id="skills" class="faint">…</div></details></div>
+  </aside>
+  <section id="view"></section>
+</main>
+<script>
+'use strict';
+const TOKEN = window.VOXCODE_TOKEN || '';
+const $ = (s) => document.querySelector(s);
+const { esc, toast, api } = window.vox;
+const STEPS = ['setup', 'brainstorm', 'plan', 'red', 'green', 'review', 'finish'];
+const GREEN_LIKE = ['green', 'debug', 'fix'];
+const fmt = (n) => (n || 0).toLocaleString();
+let run = null, controller = null, draft = null, timer = null, skillInfo = null, diag = null, finishUi = { open: false, busy: false };
+const closedSegs = new Map();
+
+const clock = (t) => { const s = Math.max(0, Math.round(t || 0)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const phaseOf = (r) => { const p = [...r.events].reverse().find((e) => e.agent === 'flow' && e.kind === 'phase'); return p ? (GREEN_LIKE.includes(p.text) ? 'green' : p.text) : ''; };
+const gates = (r) => r.events.filter((e) => e.agent === 'gate');
+const planOf = (r) => { const e = [...r.events].reverse().find((x) => x.agent === 'planner' && x.kind === 'result' && x.data.plan); return e ? e.data.plan : (r.result || {}).plan; };
+
+function trackHtml() {
+  const now = phaseOf(run), blocked = (run.result || {}).blocked, idx = STEPS.indexOf(now);
+  return `<div class="track">${STEPS.map((s, i) => {
+    const g = Object.entries(run.phases || {}).filter(([k]) => k === s || (s === 'green' && GREEN_LIKE.includes(k)));
+    const passed = g.reduce((n, [, p]) => n + p.gates_passed, 0), failed = g.reduce((n, [, p]) => n + p.gates_failed, 0);
+    const bad = blocked && (blocked.phase === s || (s === 'setup' && blocked.phase === 'baseline'));
+    const cls = bad ? 'bad' : run.status === 'done' || (idx >= 0 && i < idx) ? 'done' : i === idx && run.status === 'running' ? 'now' : '';
+    return `<div class="${cls}"><i></i>${s}<small>${passed || failed ? `${passed} passed${failed ? ', ' + failed + ' blocked' : ''}` : '&nbsp;'}</small></div>`;
+  }).join('')}</div>`;
+}
+function statsHtml() {
+  const ph = Object.values(run.phases || {}), sum = (k) => ph.reduce((n, p) => n + p[k], 0);
+  const ctx = (run.result || {}).context, calls = ph.reduce((n, p) => n + p.calls, 0);
+  const loaded = ctx ? ctx.skill_tokens_loaded : sum('skill_tokens');
+  const always = ctx ? ctx.skill_tokens_if_always_on : (skillInfo ? skillInfo.always_on_tokens * Math.max(calls, 1) : 0);
+  const dur = run.events.length ? run.events[run.events.length - 1].t : 0;
+  const item = (v, l) => `<span><b>${esc(v)}</b>${l}</span>`;
+  return `<div class="stats">${item(fmt(run.total_tokens), 'tokens')}${run.total_cost_usd ? item('$' + run.total_cost_usd.toFixed(4), 'cost') : ''}${item(clock(dur), 'elapsed')}${item(sum('gates_passed') + ' / ' + sum('gates_failed'), 'gates passed / blocked')}${item(sum('retries'), 'retries')}${item(fmt(loaded), always ? `skill tokens (est.), vs ${fmt(always)} if always loaded` : 'skill tokens (est.)')}</div>`;
+}
+function metaHtml() {
+  const r = run.result || {}, repo = (run.repository_path || '').split('/').filter(Boolean).pop() || '';
+  const bits = [`<span><b>${esc(run.id)}</b></span>`, repo ? `<span>repo <b>${esc(repo)}</b></span>` : '', r.branch ? `<span>branch <b>${esc(r.branch)}</b></span>` : (r.isolation === 'copy' ? '<span>scratch copy</span>' : '')];
+  return `<div class="meta">${bits.join('')}</div>`;
+}
+function specHtml(spec) {
+  const list = (items) => (items && items.length ? `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+  const ap = (spec.approaches || []).map((a) => `<li><b>${esc(a.name)}</b>${a.name === spec.chosen ? ' (chosen)' : ''} <span class="sub">${esc(a.summary)}${a.tradeoffs ? ' · ' + esc(a.tradeoffs) : ''}</span></li>`).join('');
+  return `<div class="kv"><b>${esc(spec.goal)}</b>${ap ? `<div class="sub">Approaches</div><ul>${ap}</ul>` : ''}<div class="sub">Acceptance</div>${list(spec.acceptance)}${(spec.non_goals || []).length ? `<div class="sub">Not in scope</div>${list(spec.non_goals)}` : ''}${(spec.assumptions || []).length ? `<div class="sub">Assumed</div>${list(spec.assumptions)}` : ''}</div>`;
+}
+function planHtml(plan) {
+  return `<div class="kv">${(plan.tasks || []).map((t) => `<div><b>${esc(t.id)}</b> ${esc(t.title)} <span class="sub">test <code>${esc(t.test.file)}</code>, files ${esc(t.files.join(', '))}</span></div>`).join('')}</div>`;
+}
+function evHtml(e) {
+  const d = e.data || {};
+  if (e.agent === 'gate') {
+    const ok = d.passed;
+    return `<div class="ev ${ok ? 'ok' : 'no'}"><span class="tm">${clock(e.t)}</span><span class="ic">${ok ? '✓' : '✗'}</span><div class="tx"><b>${esc(d.gate)}</b>${d.task ? ` <span class="faint">${esc(d.task)}</span>` : ''} ${ok ? 'passed' : 'blocked'}${(d.reasons || []).length ? `<ul>${d.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
+  }
+  const extra = [];
+  if (d.spec) extra.push(specHtml(d.spec));
+  if (d.plan) extra.push(planHtml(d.plan));
+  if (d.diff) extra.push(`<details><summary>patch</summary><pre class="code">${esc(d.diff)}</pre></details>`);
+  if (d.output) extra.push(`<details><summary>test output</summary><pre class="code">${esc(d.output)}</pre></details>`);
+  if (d.issues && d.issues.length) extra.push(`<ul>${d.issues.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`);
+  const icon = e.kind === 'error' ? '!' : e.kind === 'result' ? '›' : '·';
+  return `<div class="ev ${e.kind === 'error' ? 'err' : ''}"><span class="tm">${clock(e.t)}</span><span class="ic">${icon}</span><div class="tx"><span class="who">${esc(e.agent)}</span>${esc(e.text)}${extra.join('')}</div></div>`;
+}
+function segments() {
+  const segs = []; let cur = null;
+  for (const e of run.events) {
+    if (e.agent === 'flow' && e.kind === 'phase') { cur = { phase: e.text, t: e.t, events: [] }; segs.push(cur); continue; }
+    if (!cur) { cur = { phase: 'setup', t: e.t, events: [] }; segs.push(cur); }
+    cur.events.push(e);
+  }
+  return segs;
+}
+function logHtml(waiting) {
+  const segs = segments(), blocked = (run.result || {}).blocked || {}, last = segs.length - 1;
+  if (!segs.length) return `<div class="log"><h3>Session log</h3><div class="seg"><div class="sh"><span class="si now">●</span><span class="sn">starting</span></div></div></div>`;
+  const body = segs.map((s, i) => {
+    const gs = s.events.filter((e) => e.agent === 'gate'), failed = gs.filter((e) => !e.data.passed).length;
+    const task = ((gs.find((e) => e.data.task) || {}).data || {}).task || '';
+    const isLast = i === last, active = isLast && run.status === 'running';
+    const isBlocked = isLast && run.status === 'blocked';
+    const cls = isBlocked ? 'bad' : waiting && isLast ? 'wait' : active ? 'now' : 'done';
+    const icon = { bad: '✗', wait: '◆', now: '●', done: '✓' }[cls];
+    const key = `${run.id}:${i}`;
+    const open = closedSegs.has(key) ? closedSegs.get(key) : isLast || isBlocked;
+    const right = [gs.length ? `${gs.length - failed} passed${failed ? `, ${failed} blocked` : ''}` : '', clock(s.t)].filter(Boolean).join(' · ');
+    return `<div class="seg ${open ? '' : 'closed'}" data-k="${key}"><div class="sh"><span class="si ${cls}">${icon}</span><span class="sn">${esc(s.phase)}</span>${task ? `<span class="sk">${esc(task)}</span>` : ''}<span class="sr">${right}</span></div><div class="sb">${s.events.map(evHtml).join('')}</div></div>`;
+  }).join('');
+  return `<div class="log"><h3>Session log</h3>${body}</div>`;
+}
+function parseDiff(text) {
+  const files = []; let f = null;
+  for (const line of (text || '').split('\n')) {
+    if (line.startsWith('diff --git')) { const m = line.match(/ b\/(.+)$/); f = { path: m ? m[1] : line, add: 0, del: 0, isNew: false, lines: [] }; files.push(f); continue; }
+    if (!f) continue;
+    if (line.startsWith('new file')) { f.isNew = true; continue; }
+    if (/^(index |deleted file|similarity|rename |--- |\+\+\+ |old mode|new mode)/.test(line)) continue;
+    f.lines.push(line); if (line.startsWith('+')) f.add++; else if (line.startsWith('-')) f.del++;
+  }
+  return files;
+}
+function filesHtml(diff) {
+  const files = parseDiff(diff);
+  if (!files.length) return '';
+  const total = files.reduce((n, f) => [n[0] + f.add, n[1] + f.del], [0, 0]);
+  return `<div class="faint" style="margin-top:12px">${files.length} file${files.length === 1 ? '' : 's'} changed, <span class="mono" style="color:var(--mint)">+${total[0]}</span> <span class="mono" style="color:var(--red)">-${total[1]}</span></div>
+    <div class="files">${files.map((f, i) => `<details ${files.length <= 3 && i === 0 ? 'open' : ''}><summary><span class="p">${esc(f.path)}</span>${f.isNew ? '<span class="nw">new</span>' : ''}<span class="a">+${f.add}</span><span class="d">-${f.del}</span></summary><pre>${f.lines.map((l) => `<span class="${l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : l.startsWith('@@') ? 'hk' : ''}">${esc(l) || ' '}</span>`).join('')}</pre></details>`).join('')}</div>`;
+}
+function tasksHtml() {
+  const plan = planOf(run); if (!plan) return '';
+  const done = new Set(((run.result || {}).tasks || []).filter((t) => t.status === 'done').map((t) => t.id));
+  const blocked = (run.result || {}).blocked || {}, active = gates(run).slice(-1)[0];
+  return `<div class="panel"><h3 class="side">Tasks</h3><table class="t"><tr><th>Task</th><th>Test first</th><th>Files</th><th>Status</th></tr>${plan.tasks.map((t) => { const st = done.has(t.id) ? 'done' : blocked.task === t.id ? 'blocked' : run.status === 'running' && active && active.data.task === t.id ? 'running' : 'pending';
+      return `<tr><td><b>${esc(t.id)}</b> ${esc(t.title)}</td><td><code>${esc(t.test.file)}</code></td><td><code>${esc(t.files.join(', '))}</code></td><td class="st-${st}">${st}</td></tr>`; }).join('')}</table></div>`;
+}
+function phasesHtml() {
+  const ph = Object.entries(run.phases || {}); if (!ph.length) return '';
+  return `<div class="panel"><h3 class="side">Usage by phase</h3><table class="t"><tr><th>Phase</th><th class="num">Tokens</th><th class="num">Skill tokens</th><th class="num">Gates passed / blocked</th><th class="num">Retries</th><th class="num">Time</th></tr>${ph.map(([k, p]) => `<tr><td>${esc(k)}</td><td class="num">${fmt(p.input_tokens + p.output_tokens)}</td><td class="num">${fmt(p.skill_tokens)}</td><td class="num">${p.gates_passed} / ${p.gates_failed}</td><td class="num">${p.retries}</td><td class="num">${p.seconds}s</td></tr>`).join('')}</table></div>`;
+}
+function approvalHtml(a) {
+  const key = a.stage + (a.question || '');
+  if (!draft || draft.id !== run.id || draft.key !== key) draft = { id: run.id, key, stage: a.stage, acceptance: [...((a.spec || {}).acceptance || [])], drop: new Set(), note: '', approach: (a.spec || {}).chosen || '' };
+  if (a.stage === 'question') {
+    return `<div class="panel approve"><h3 class="side">Your call · a question that changes the build</h3><p style="margin-top:0"><b>${esc(a.question)}</b></p>
+      <label for="note">Your answer (leave it empty and the model's default is used, recorded as an assumption)</label><input type="text" id="note" value="${esc(draft.note)}">
+      <div class="row"><button class="go" id="ok">Send answer</button><button class="no" id="reject">Reject the flow</button></div></div>`;
+  }
+  if (a.stage === 'spec') {
+    const s = a.spec;
+    return `<div class="panel approve"><h3 class="side">Your call · spec</h3><p style="margin-top:0"><b>${esc(s.goal)}</b></p>
+      ${s.non_goals.length ? `<div class="faint">Not in scope: ${esc(s.non_goals.join('; '))}</div>` : ''}
+      ${(s.approaches || []).length ? `<label>Approach</label>${s.approaches.map((x) => `<label class="task"><input type="radio" name="approach" value="${esc(x.name)}" ${draft.approach === x.name ? 'checked' : ''}><span><b>${esc(x.name)}${x.recommended ? ' · recommended' : ''}</b><small>${esc(x.summary)}</small>${x.tradeoffs ? `<small>trade-offs: ${esc(x.tradeoffs)}</small>` : ''}</span></label>`).join('')}` : ''}
+      ${(s.assumptions || []).length ? `<div class="faint" style="margin-top:6px">Assumed (you did not answer): ${esc(s.assumptions.join('; '))}</div>` : ''}
+      <label for="acc">Acceptance criteria (one per line; each becomes a test)</label><textarea id="acc">${esc(draft.acceptance.join('\n'))}</textarea>
+      <label for="note">Note (optional)</label><input type="text" id="note" value="${esc(draft.note)}">
+      <div class="row"><button class="go" id="ok">Approve spec</button><button class="no" id="reject">Reject</button></div></div>`;
+  }
+  const tasks = (a.plan || {}).tasks || [];
+  return `<div class="panel approve"><h3 class="side">Your call · plan (${tasks.length} tasks)</h3>
+    ${tasks.map((t) => `<label class="task"><input type="checkbox" data-t="${esc(t.id)}" ${draft.drop.has(t.id) ? '' : 'checked'}><span><b>${esc(t.id)} · ${esc(t.title)}</b><small>${esc(t.description)}</small><small>test: <code>${esc(t.test.file)}</code> · files: ${esc(t.files.join(', '))}</small></span></label>`).join('')}
+    <div class="faint" style="margin-top:6px">Untick a task to drop it.</div>
+    <label for="note">Note (optional)</label><input type="text" id="note" value="${esc(draft.note)}">
+    <div class="row"><button class="go" id="ok">Approve plan and build</button><button class="no" id="reject">Reject</button></div></div>`;
+}
+function wireApproval() {
+  const acc = $('#acc'); if (acc) acc.oninput = () => (draft.acceptance = acc.value.split('\n'));
+  document.querySelectorAll('[name=approach]').forEach((r) => (r.onchange = () => (draft.approach = r.value)));
+  const note = $('#note'); if (note) note.oninput = () => (draft.note = note.value);
+  document.querySelectorAll('[data-t]').forEach((c) => (c.onchange = () => (c.checked ? draft.drop.delete(c.dataset.t) : draft.drop.add(c.dataset.t))));
+  const decide = async (approved) => {
+    const body = { approved, note: draft.note };
+    if (draft.stage === 'spec') { body.acceptance = draft.acceptance.filter((x) => x.trim()); body.approach = draft.approach; }
+    else if (draft.stage === 'plan') body.drop = [...draft.drop];
+    try { await api(`/flows/${run.id}/decision`, { method: 'POST', body: JSON.stringify(body) }); toast(approved ? 'Approved' : 'Rejected'); }
+    catch (e) { toast(e.message, 5000); }
+  };
+  if ($('#ok')) $('#ok').onclick = () => decide(true);
+  if ($('#reject')) $('#reject').onclick = () => decide(false);
+}
+
+const BAD_FINISH = { merge: 'Merged', pr: 'Pull request opened', keep: 'Kept', discard: 'Discarded' };
+function finishHtml(r) {
+  if (r.finished) {
+    const f = r.finished;
+    return `<div class="row"><span class="badge ok">${esc(BAD_FINISH[f.action] || f.action)}</span>${f.into ? `<span class="faint">into ${esc(f.into)}</span>` : ''}${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a>` : ''}${f.action === 'keep' ? `<span class="faint">branch <code>${esc(f.branch)}</code> in <code>${esc(f.worktree)}</code></span>` : ''}</div>`;
+  }
+  const off = finishUi.busy ? 'disabled' : '';
+  return `<div class="faint" style="margin-top:12px">Branch <code>${esc(r.branch)}</code>${r.dirty ? ' (your working tree had uncommitted changes; they are not in it)' : ''}. Choose how to finish:</div>
+    <div class="row"><button class="go" data-fin="merge" ${off}>Merge into ${esc(r.base_branch)}</button><button data-fin="pr" ${off}>Open a pull request</button><button data-fin="keep" ${off}>Keep the branch</button>
+    <button class="no" id="discard-open" ${off}>Discard…</button></div>
+    ${finishUi.open ? `<div class="row"><input type="text" id="discard-word" placeholder='type "discard" to delete the branch and its commits' style="min-width:280px"><button class="no" id="discard-go" disabled>Delete the branch</button></div>` : ''}
+    ${finishUi.error ? `<div class="faint" style="color:var(--red);white-space:pre-wrap">${esc(finishUi.error)}</div>` : ''}`;
+}
+function resultHtml() {
+  const r = run.result || {};
+  if (run.status === 'blocked') { const b = r.blocked || {};
+    const found = diag && diag.run === run.id ? diag.findings : [];
+    return `<div class="panel"><h3 class="side">Stopped at ${esc(b.phase)}${b.task ? ' (' + esc(b.task) + ')' : ''}</h3><p style="margin:0 0 6px">A gate could not be satisfied, so nothing was written to your repository.</p>
+      <ul>${(b.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${b.escalation ? `<div class="kv" style="border-color:var(--amber)"><b>Stop patching.</b> ${esc(b.escalation)}</div>` : ''}
+      ${found.length ? `<h3 class="side" style="margin-top:12px">Diagnosis</h3><ul>${found.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <div class="row"><button id="again">Run again</button><a href="/flows/${esc(run.id)}/diagnosis?bundle=true" target="_blank" rel="noopener" class="faint">Download a scrubbed copy to share</a></div></div>`; }
+  if (run.status === 'failed' || run.status === 'cancelled') return `<div class="panel"><h3 class="side">${run.status}</h3>${esc(r.error || '')}</div>`;
+  if (run.status !== 'done') return '';
+  const notes = (r.review || {}).issues || [], assumed = (r.spec || {}).assumptions || [];
+  const actions = r.branch ? finishHtml(r) : '<div class="row"><button id="apply" class="go">Apply to working tree</button><button id="again">Run again</button></div>';
+  return `<div class="panel"><h3 class="side">Changes</h3><div><span class="badge ok">tests passed (verified)</span><span class="badge ok">reviewed</span><span class="badge">${(r.tasks || []).length} task${(r.tasks || []).length === 1 ? '' : 's'}, test first</span>${r.branch ? '<span class="badge">git branch</span>' : ''}</div>
+    <p style="margin:10px 0 4px">${esc(r.summary || '')}</p>${notes.length ? `<div class="faint">Reviewer notes: ${esc(notes.join('; '))}</div>` : ''}${assumed.length ? `<div class="faint">Assumed, not confirmed: ${esc(assumed.join('; '))}</div>` : ''}
+    <div class="faint">The design and plan are in <code>docs/flow/</code> in this change.</div>
+    ${filesHtml(r.diff)}${actions}</div>`;
+}
+async function finishRun(action, confirm) {
+  finishUi.busy = true; finishUi.error = ''; render();
+  try {
+    const out = await api(`/flows/${run.id}/finish`, { method: 'POST', body: JSON.stringify({ action, confirm: confirm || '' }) });
+    run.result = { ...run.result, finished: out }; finishUi.open = false; toast(BAD_FINISH[action] || 'Done');
+  } catch (e) { finishUi.error = e.message; }
+  finishUi.busy = false; render();
+}
+async function loadDiagnosis() {
+  if (!run || run.status !== 'blocked' || (diag && diag.run === run.id)) return;
+  try { diag = await api(`/flows/${run.id}/diagnosis`); render(); } catch (e) { /* the block reasons are already shown */ }
+}
+
+function render() {
+  if (!run) return showIntro();
+  $('#crumbTask').innerHTML = `<i>/</i>${esc(run.task)}`;
+  const st = $('#status'), waiting = run.awaiting_approval; st.style.display = '';
+  st.textContent = waiting ? 'waiting for you' : run.status; st.className = `chip ${waiting ? 'waiting' : run.status}`;
+  $('#view').innerHTML = `<h1 class="title">${esc(run.task)}</h1>${metaHtml()}${trackHtml()}${statsHtml()}${logHtml(waiting)}${waiting ? approvalHtml(waiting) : ''}${resultHtml()}${tasksHtml()}${phasesHtml()}`;
+  wireApproval();
+  document.querySelectorAll('.seg > .sh').forEach((h) => (h.onclick = () => { const seg = h.parentElement; const open = seg.classList.toggle('closed') === false; closedSegs.set(seg.dataset.k, open); }));
+  if ($('#apply')) $('#apply').onclick = async () => { try { const r = await api(`/crews/${run.id}/apply`, { method: 'POST' }); toast(`Applied to ${r.files_modified.join(', ')}`); $('#apply').disabled = true; } catch (e) { toast(`Apply failed: ${e.message}`, 5000); } };
+  if ($('#again')) $('#again').onclick = () => start(run.task, run.repository_path, !!run.approve_plan);
+  document.querySelectorAll('[data-fin]').forEach((b) => (b.onclick = () => finishRun(b.dataset.fin)));
+  if ($('#discard-open')) $('#discard-open').onclick = () => { finishUi.open = true; render(); };
+  const word = $('#discard-word');
+  if (word) { word.oninput = () => ($('#discard-go').disabled = word.value.trim() !== 'discard'); $('#discard-go').onclick = () => finishRun('discard', word.value.trim()); }
+  loadDiagnosis();
+}
+function showIntro() {
+  $('#status').style.display = 'none'; $('#crumbTask').textContent = '';
+  $('#view').innerHTML = `<div class="empty"><h1>Test-first changes, checked by code</h1>
+    <p>Describe a change and a repository. Flow agrees a design, plans small tasks, then for each task writes a failing test, makes it pass and reviews it. Between phases, code checks the real test results; the model's opinion does not count.</p>
+    <div class="flowline">setup → brainstorm → plan → red → green → review → finish</div>
+    <p>A test that already passes is rejected. A change that edits the test, or any file outside the task, is rejected. A blocked run writes nothing to your repository.</p></div>`;
+}
+async function refresh(id) {
+  const fresh = await api(`/flows/${id}`);
+  if (!run || run.id !== id) return;
+  run = fresh; render();
+}
+const later = (id) => { clearTimeout(timer); timer = setTimeout(() => refresh(id).catch(() => {}), 200); };
+
+async function follow(id) {
+  if (controller) controller.abort();
+  controller = new AbortController();
+  run = await api(`/flows/${id}`); render(); loadRuns();
+  if (run.status !== 'running') return;
+  let seq = run.events.length ? run.events[run.events.length - 1].seq : -1;
+  try {
+    const res = await fetch(`/crews/${id}/events?after=${seq}`, { headers: TOKEN ? { 'X-VoxCode-Token': TOKEN } : {}, signal: controller.signal });
+    const reader = res.body.getReader(), decoder = new TextDecoder(); let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buffer += decoder.decode(value, { stream: true }); let cut;
+      while ((cut = buffer.indexOf('\n\n')) !== -1) {
+        const block = buffer.slice(0, cut); buffer = buffer.slice(cut + 2);
+        if (!block.startsWith('data:')) continue;
+        const msg = JSON.parse(block.slice(5));
+        if (msg.type === 'event') later(id);
+        if (msg.type === 'end') { await refresh(id); loadRuns(); return; }
+      }
+    }
+  } catch (e) { if (e.name !== 'AbortError') toast(`Live updates stopped: ${e.message}`); }
+}
+async function loadRuns() {
+  try {
+    const items = await api('/flows');
+    $('#runs').innerHTML = items.length ? items.map((r) => `<a href="/flow/${r.id}" class="${run && run.id === r.id ? 'on' : ''}"><span class="dot ${esc(r.status)}"></span><span class="tx"><span class="t">${esc(r.task)}</span><span class="m">${esc(r.status)} · ${r.duration ?? 0}s · ${fmt(r.total_tokens)} tok</span></span></a>`).join('') : '<div class="faint">No sessions yet.</div>';
+  } catch (e) { $('#runs').innerHTML = `<div class="faint">${esc(e.message)}</div>`; }
+}
+async function loadSkills() {
+  try {
+    skillInfo = await api('/flows/skills');
+    const max = Math.max(...skillInfo.skills.map((s) => s.tokens), 1);
+    $('#skills').innerHTML = skillInfo.skills.map((s) => `<div class="hbar" title="${esc(s.description)}"><span>${esc(s.name)}</span><span class="tr"><i style="width:${(100 * s.tokens) / max}%"></i></span><span class="n">${s.tokens}</span></div>`).join('')
+      + `<div class="faint" style="margin-top:8px;font-size:12px">Estimated tokens per skill. Loading all of them into every call would cost ${fmt(skillInfo.always_on_tokens)}.</div>`;
+  } catch (e) { $('#skills').textContent = e.message; }
+}
+async function start(task, repo, approve) {
+  diag = null; finishUi = { open: false, busy: false };
+  $('#go').disabled = true;
+  try {
+    const created = await api('/flows', { method: 'POST', body: JSON.stringify({ task, repository_path: repo, approve, isolation: $('#worktree').checked ? 'worktree' : 'copy', review: $('#thorough').checked ? 'thorough' : undefined }) });
+    history.pushState({}, '', created.url); run = { id: created.id, task, status: 'running', events: [], phases: {}, result: {} }; render();
+    await follow(created.id);
+  } catch (e) { toast(e.message, 5000); } finally { $('#go').disabled = false; }
+}
+$('#go').onclick = () => {
+  const task = $('#task').value.trim(), repo = $('#repo').value.trim();
+  if (!task || !repo) { toast('Enter a task and a repository path'); return; }
+  window.vox.setRepo(repo); start(task, repo, $('#approve').checked);
+};
+$('#task').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#go').click(); });
+window.addEventListener('popstate', () => boot());
+function boot() {
+  $('#repo').value = window.vox.repo() || '';
+  const id = location.pathname.split('/')[2] || '';
+  loadSkills(); loadRuns();
+  if (id) follow(id).catch((e) => { $('#view').innerHTML = `<div class="panel empty">${esc(e.message)}</div>`; }); else { run = null; showIntro(); }
+}
+boot();
+</script>
+</body>
+</html>

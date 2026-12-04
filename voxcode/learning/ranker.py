@@ -39,7 +39,6 @@ class LinearRanker:
     def weights(self) -> dict[str, float]:
         return {name: round(float(w), 4) for name, w in zip(FEATURE_NAMES, self.weights_, strict=True)}
 
-    # ------------------------------------------------------------ training
     def fit(
         self, groups: list[QueryGroup], epochs: int = 300, lr: float = 0.05, l2: float = 1e-3
     ) -> LinearRanker:
@@ -73,7 +72,6 @@ class LinearRanker:
         self.weights_ = w
         return self
 
-    # --------------------------------------------------------- persistence
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {

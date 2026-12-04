@@ -40,7 +40,6 @@ class ModelRegistry:
                 cls._instance = instance
         return cls._instance
 
-    # -------------------------------------------------------------- models
     def _load(self, key: str, factory):
         # One lock per model: loading the embedder (possibly a long download)
         # must not block provider lookups or other models.
@@ -100,7 +99,6 @@ class ModelRegistry:
         with self._lock:
             self._models[key] = value
 
-    # ----------------------------------------------------------- providers
     def get_provider(self, provider_name: str | None = None):
         """Provider client for the given (or default) provider.
 

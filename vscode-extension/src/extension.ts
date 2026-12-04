@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
 
-// ---------------------------------------------------------------- types
 interface FileChange {
     path: string;
     original: string;
@@ -28,7 +27,6 @@ interface VoiceResult {
 type StreamEvent = { type: string; [key: string]: any };
 type ApplyTarget = 'working_tree' | 'branch' | 'pull_request';
 
-// ---------------------------------------------------------------- state
 let statusBar: vscode.StatusBarItem;
 let output: vscode.OutputChannel;
 let recording = false;
@@ -37,7 +35,6 @@ let pending: PendingEdit | undefined;
 const previews = new Map<string, string>();
 const PREVIEW_SCHEME = 'voxcode-preview';
 
-// ---------------------------------------------------------------- config
 function config() {
     const c = vscode.workspace.getConfiguration('voiceCoding');
     return {
@@ -57,7 +54,6 @@ function workspaceRoot(): string | undefined {
     return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 }
 
-// ---------------------------------------------------------------- http
 class BackendError extends Error {
     constructor(message: string, public status: number) {
         super(message);
@@ -136,7 +132,6 @@ function reportSpeechFailure(err: Error) {
         });
 }
 
-// ---------------------------------------------------------------- ui helpers
 function setStatus(text: string, tooltip?: string) {
     statusBar.text = text;
     statusBar.tooltip = tooltip ?? 'VoxCode: click to talk (Ctrl+Alt+V)';
@@ -186,7 +181,6 @@ function showTimings(timings?: Record<string, number>, usage?: Record<string, an
     }
 }
 
-// ---------------------------------------------------------------- voice
 async function toggleRecording() {
     if (busy) return;
     if (!recording) {
@@ -256,7 +250,6 @@ async function runVoiceCommand(command: string) {
     }
 }
 
-// ---------------------------------------------------------------- agent
 async function runAgent(query: string, extra: Record<string, unknown> = {}) {
     lastQuery = query;
     const repo = workspaceRoot();
@@ -355,7 +348,6 @@ async function reviewPlan(query: string, planned: StreamEvent) {
     }
 }
 
-// ---------------------------------------------------------------- hands-free
 let listenAbort: AbortController | undefined;
 
 async function toggleHandsFree() {
@@ -412,7 +404,6 @@ async function toggleHandsFree() {
     });
 }
 
-// ---------------------------------------------------------------- edits
 async function receiveEdit(repo: string, result: StreamEvent) {
     output.appendLine(`[${result.status}] ${result.summary}`);
     if (!result.diff) {
@@ -543,7 +534,6 @@ async function runTests() {
     }
 }
 
-// ---------------------------------------------------------------- indexing
 async function indexWorkspace(full = false, quiet = false) {
     const repo = workspaceRoot();
     if (!repo) {
@@ -571,7 +561,6 @@ async function indexWorkspace(full = false, quiet = false) {
     }
 }
 
-// ---------------------------------------------------------------- browser review
 /** Plan a change, then annotate / approve the plan and the resulting patch in the review page. */
 async function planInBrowser() {
     const repo = workspaceRoot();
@@ -593,7 +582,6 @@ async function planInBrowser() {
     }
 }
 
-// ---------------------------------------------------------------- @vox chat participant
 const chatHandler: vscode.ChatRequestHandler = async (request, _context, response, token) => {
     const repo = workspaceRoot();
     if (!repo) {
@@ -683,7 +671,6 @@ function renderEditInChat(repo: string, event: StreamEvent, response: vscode.Cha
     response.button({ command: 'voiceCoding.rejectPatch', title: 'Reject' });
 }
 
-// ---------------------------------------------------------------- lifecycle
 export function activate(context: vscode.ExtensionContext) {
     output = vscode.window.createOutputChannel('VoxCode');
     statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);

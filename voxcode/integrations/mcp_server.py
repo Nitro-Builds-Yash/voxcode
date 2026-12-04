@@ -148,6 +148,40 @@ def build_server() -> MCPServer:
         repo = resolve_repository_path(repository_path or _default_repo())
         return services.index_repository(repo, full=full).to_dict()
 
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def flow_skills() -> list[dict[str, Any]]:
+        """The Flow phase skills (name, phase, description, token cost). Load only the one you need."""
+        from voxcode.flow import skills
+
+        return skills.catalog()
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def flow_skill(name: str) -> str:
+        """The playbook for one Flow phase, by skill name (see flow_skills)."""
+        from voxcode.flow import skills
+
+        found = skills.load_all().get(name)
+        if found is None:
+            raise ValueError(f"No skill named {name!r}; call flow_skills for the list.")
+        return found.body
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def flow_check(kind: str, json_text: str) -> dict[str, Any]:
+        """Run a Flow gate on a spec or plan (kind 'spec' or 'plan', as JSON text). Gates are code, not opinion."""
+        import json
+
+        from voxcode.flow import gates
+
+        if kind not in ("spec", "plan"):
+            raise ValueError("kind must be 'spec' or 'plan'")
+        raw = json.loads(json_text)
+        verdict = (
+            gates.check_spec(gates.normalize_spec(raw, ""))
+            if kind == "spec"
+            else gates.check_plan(gates.normalize_plan(raw))
+        )
+        return {"passed": verdict.passed, "reasons": verdict.reasons}
+
     return server
 
 

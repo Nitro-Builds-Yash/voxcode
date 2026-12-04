@@ -177,9 +177,7 @@ def build_pdf():
 
     story = []
 
-    # ==========================================================
     # COVER / HEADER SECTION
-    # ==========================================================
     story.append(Paragraph("VOXCODE: COMPLETE TECHNICAL SYSTEM & INTERVIEW GUIDE", title_style))
     story.append(Spacer(1, 4))
     story.append(Paragraph("Voice-Native Coding Engine, AST Code Intelligence, Hybrid Retrieval & Emotion-Adaptive AI Agent", subtitle_style))
@@ -194,9 +192,7 @@ def build_pdf():
     story.append(Spacer(1, 10))
     story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#6366f1"), spaceBefore=2, spaceAfter=12))
 
-    # ==========================================================
     # SECTION 1: EXECUTIVE PROJECT OVERVIEW
-    # ==========================================================
     story.append(Paragraph("1. Executive Project Overview", h1_style))
     story.append(Paragraph(
         "<b>VoxCode</b> is an end-to-end, production-grade <i>voice-native AI coding copilot and agentic execution system</i>. "
@@ -228,9 +224,7 @@ def build_pdf():
     story.append(t_arch)
     story.append(Spacer(1, 14))
 
-    # ==========================================================
     # SECTION 2: END-TO-END SYSTEM PIPELINE (THE COMPLETE FLOW)
-    # ==========================================================
     story.append(Paragraph("2. End-to-End System Pipeline & Request Lifecycle", h1_style))
     story.append(Paragraph(
         "When an engineer interacts with VoxCode via voice or text, the execution follows an orchestrated 7-stage lifecycle:",
@@ -245,9 +239,7 @@ def build_pdf():
     story.append(Paragraph("<b>Step 7 — Vocal Modulation (TTS) & Client Render:</b> Spoken feedback is modulated in words-per-minute (155 WPM deliberate for calming down vs. 205 WPM for urgent incident triage) while the Web Cockpit renders color-coded additions (+green) and deletions (-red).", bullet_style))
     story.append(Spacer(1, 12))
 
-    # ==========================================================
     # SECTION 3: CORE ARCHITECTURAL CODE IMPLEMENTATIONS
-    # ==========================================================
     story.append(Paragraph("3. Main Code Modules (High-Frequency Interview Implementations)", h1_style))
     story.append(Paragraph(
         "Interviewers commonly drill down into your actual algorithmic implementations. Below are the 4 core pillars with their production code.",
@@ -400,9 +392,7 @@ def build_pdf():
     story.append(t_ast)
     story.append(Spacer(1, 14))
 
-    # ==========================================================
     # SECTION 4: INTERVIEW QUESTIONS & ARCHITECTURAL DEFENSE
-    # ==========================================================
     story.append(Paragraph("4. Comprehensive Interview Preparation & Defense Questions", h1_style))
     story.append(Paragraph(
         "Here are the top technical questions senior engineering interviewers and hiring managers will ask you about VoxCode, accompanied by ideal, mathematically and architecturally sound answers.",
@@ -480,9 +470,7 @@ def build_pdf():
     ))
     story.append(Spacer(1, 14))
 
-    # ==========================================================
     # SECTION 5: KEY METRICS & SYSTEM SPECIFICATIONS
-    # ==========================================================
     story.append(Paragraph("5. Technical Specifications Summary", h1_style))
     spec_data = [
         [Paragraph("<b>Metric / Parameter</b>", meta_style), Paragraph("<b>Implementation Value</b>", meta_style), Paragraph("<b>Engineering Rationale</b>", meta_style)],

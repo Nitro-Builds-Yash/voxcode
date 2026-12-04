@@ -40,7 +40,6 @@ class TTSService:
             return "piper" if settings.PIPER_MODEL else "pyttsx3"
         return choice
 
-    # ------------------------------------------------------------ public
     def synthesize_wav(self, text: str, emotion: str = "calm") -> bytes | None:
         if not text:
             return None
@@ -94,7 +93,6 @@ class TTSService:
         except (ImportError, OSError):
             pass
 
-    # ----------------------------------------------------------- engines
     def _speak_blocking(self, text: str, emotion: str) -> None:
         if self._stop.is_set():
             return
