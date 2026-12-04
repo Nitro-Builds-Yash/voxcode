@@ -67,7 +67,7 @@ Recognised voice commands: `accept`, `reject`, `undo`, `next file`, `previous fi
 
 ## v0.7 additions
 
-- `POST /agent/feedback` — `{repository_path, query, files?, chunk_ids?, helpful}`. A helpful vote records the files or chunks that answered the question; it returns `{recorded, feedback_entries, min_for_training}`. The learned ranker retrains in the background once `RANKER_MIN_FEEDBACK` entries exist.
+- `POST /agent/feedback`: `{repository_path, query, files?, chunk_ids?, helpful}`. A helpful vote records the files or chunks that answered the question; it returns `{recorded, feedback_entries, min_for_training}`. The learned ranker retrains in the background once `RANKER_MIN_FEEDBACK` entries exist.
 - `POST /agent/apply` accepts `query`; the files changed by an accepted patch become feedback for that query.
 - Answers (`/agent/query` and the stream's `done` event) include:
   - `quality`: `{groundedness, checked, unsupported, citations, bad_citations}`

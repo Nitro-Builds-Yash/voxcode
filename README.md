@@ -1,6 +1,6 @@
 # VoxCode
 
-Ask a repository questions by voice or text and get answers with sources, or a patch that has been applied, tested and reviewed in a sandbox. It runs locally, works with any model (Ollama by default), and also acts as an MCP server for Claude Code, Cursor and other agents.
+VoxCode answers questions about a codebase and makes changes to it. You can talk to it or type. Answers come with the code they were based on, and a change is only offered after it has been applied to a copy of your repo and its tests have run. It runs on your machine, works with Ollama out of the box (or any other model you point it at), and can also act as an MCP server for Claude Code, Cursor and similar tools.
 
 [![CI](https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nitro-Builds-Yash/voxcode/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
@@ -9,16 +9,16 @@ Ask a repository questions by voice or text and get answers with sources, or a p
 [Quick start](#quick-start) · [Features](#features) · [Integrations](#integrations) · [How it works](#how-it-works) · [Agent crew](#crew) · [Flow](#flow) · [Map and search](#explore) · [Review](#review) · [Learning](#learning) · [Rust core](#rust-core) · [Docs](docs/) · [Changelog](CHANGELOG.md)
 
 <a id="features"></a>
-## Features
+## What it does
 
-- **Voice first.** Wake word, barge-in and local speech, or just type.
-- **Code-aware search.** Keyword and vector search fused and reranked, plus a precise call graph and git history.
-- **Patches that are tested.** Plan, edit, test and repair in a network-isolated sandbox. Nothing is written without your accept, and it can be undone.
-- **Rust core.** The hot paths are up to 157x faster than pure Python ([numbers](#rust-core)).
-- **Any model.** Ollama, Anthropic, OpenAI, Gemini, Groq and OpenRouter.
-- **Private by default.** Secrets are redacted before code is sent to a remote model, and `LOCAL_ONLY=true` refuses remote models.
-- **Agents you can supervise.** A [crew](#crew) for research and patches, and [Flow](#flow) for gated, test-first changes.
-- **Web app.** Codebase map, search playground, review pages, a command palette, and light and dark themes.
+- Takes voice or text. There is a wake word and you can interrupt it while it talks, or just type.
+- Searches code by keyword and by meaning, then reranks the results using the call graph and git history.
+- Plans, edits, tests and repairs changes in a sandbox with no network. Nothing is written until you accept it, and you can undo it.
+- Has an optional Rust core for the slow parts (BM25 is about 157x faster, see [the numbers](#rust-core)).
+- Talks to Ollama, Anthropic, OpenAI, Gemini, Groq and OpenRouter.
+- Redacts secrets before sending code to a remote model. `LOCAL_ONLY=true` refuses remote models altogether.
+- Comes with a [crew](#crew) of agents for research and patches, and [Flow](#flow) for test-first changes.
+- Has a small web app: codebase map, search playground, review pages and a command palette, in light and dark.
 
 <a id="quick-start"></a>
 ## Quick start
@@ -137,7 +137,7 @@ More in [architecture.md](docs/architecture.md).
 <a id="crew"></a>
 ## Agent crew
 
-One command, six specialised agents. `voxcode crew "…"` (or the `/crew` page) runs a small team on the task:
+`voxcode crew "..."` (or the `/crew` page) runs a small team of agents on a task:
 
 ```mermaid
 flowchart LR
@@ -147,10 +147,10 @@ flowchart LR
   V2 -->|issues + failing output| C
 ```
 
-- **Parallel research.** The planner breaks the task into questions; researchers answer them at the same time with search, file and call-graph tools.
-- **Checked output.** Answers are re-written if under 75% grounded in the code that was read. Patches go through the tests and a reviewer's rubric, and come back to the coder with the issues for up to two rounds.
-- **Fully observable.** Every agent's tokens, tool calls and cost are metered under one budget, streamed live and saved for replay.
-- **You stay in charge.** Optionally pause after planning to edit the research questions, flip answer ↔ change, add a note, or reject. Re-run any task, compare two runs side by side, and track outcomes and spend on the insights page.
+- The planner breaks the task into questions, and researchers answer them at the same time using search, file and call-graph tools.
+- Answers are rewritten if less than 75% of them is grounded in the code that was read. Patches go through the tests and a reviewer's rubric, and come back to the coder with the issues for up to two rounds.
+- Every agent's tokens, tool calls and cost are counted against one budget, streamed live and saved so you can replay a run.
+- You can pause after planning to edit the research questions, switch between answer and change, add a note, or reject. Runs can be repeated and compared side by side, and the insights page tracks outcomes and spend.
 
 ```bash
 voxcode crew "how does the review store wait for a decision?" --repo .
@@ -160,7 +160,7 @@ voxcode crew "add input validation to the /index route" --mode change --tests
 <a id="flow"></a>
 ## Flow
 
-Flow turns a request into a change the way a careful engineer would: agree what "done" means, plan small tasks, write a failing test, make it pass, review. Run it with `voxcode flow run "…"` or on the `/flow` page.
+Flow is for changes where you want proof and not just a diff. Give it a request and it works out what "done" means, splits the job into small tasks, and for each task writes a test that must fail first, then the code that makes it pass, then reviews it. Start it with `voxcode flow run "..."` or from the `/flow` page.
 
 ```mermaid
 flowchart LR
@@ -170,26 +170,26 @@ flowchart LR
   RV -->|all tasks done| F[Final review<br/>full suite] --> D[Patch]
 ```
 
-It follows the workflow popularised by [Superpowers](https://github.com/obra/superpowers) (spec first, small tasks, test-driven development, review before moving on), built on VoxCode's own pieces and changed in four ways:
+The workflow comes from [Superpowers](https://github.com/obra/superpowers): spec first, small tasks, test-driven development, review before moving on. I built it on VoxCode's own pieces and changed four things.
 
-- **Gates are code, not prompts.** Between phases, plain code checks real results: a plan with placeholders, too many files per task or a dependency cycle is sent back; a new test that already passes is rejected; a test that fails with a syntax error is rejected; an implementation that edits the test, or any file outside the task, is rejected; "done" means the full suite ran and passed. A model cannot talk its way past a gate.
-- **Skills load one phase at a time.** Eight short skills (63 to 174 tokens each, 957 together, estimated) are loaded only into the calls of their own phase instead of sitting in every prompt. Each run records what it loaded against what loading everything would have cost.
-- **Measured.** Every phase reports its tokens, skill tokens, time, gates passed or blocked and retries (shown in the UI and at `/flows/stats`). `voxcode flow eval` runs the same small scenarios through Flow and through the crew with your model and judges the patches with hidden tests. It ships no numbers: run it and read your own.
-- **Any model, any agent.** It uses whatever provider VoxCode is configured with (OpenAI-compatible APIs, local models, Ollama). `voxcode flow export --format claude|agents|cursor` writes the same skills for Claude Code, AGENTS.md readers and Cursor, and `voxcode flow check plan plan.json` gives any harness the plan gate as a command (exit code 1 lists what to fix).
+- **The checks are code, not prompts.** Between phases, plain code looks at real results. A plan with placeholders, a task touching too many files or a dependency cycle goes back. A new test that already passes is rejected, and so is one that fails on a syntax error. An implementation that edits the test, or any file outside its task, is rejected. "Done" means the whole suite ran and passed, so the model can't talk its way past a gate.
+- **Skills load one phase at a time.** There are eight short skills (63 to 174 tokens each, 957 in total, estimated). Each is only loaded for its own phase, and every run records what it loaded against what loading all of them would have cost.
+- **It measures itself.** Every phase reports tokens, time, gates passed or blocked and retries, in the UI and at `/flows/stats`. `voxcode flow eval` runs the same small scenarios through Flow and through the crew with your model and checks the patches against hidden tests. I haven't published numbers because they depend on your model, so run it and see.
+- **It isn't tied to one model or tool.** It uses whatever provider VoxCode is set up with. `voxcode flow export --format claude|agents|cursor` writes the skills out for Claude Code, AGENTS.md readers and Cursor, and `voxcode flow check plan plan.json` gives any tool the plan gate as a command (exit code 1 lists what to fix).
 
-Work happens in a scratch copy of your repo, committed task by task, so a failed attempt is rolled back and a blocked flow writes nothing to your repository. You can optionally approve (and edit) the spec and the plan before any code is written.
+Work happens in a scratch copy of your repo, committed task by task. A failed attempt is rolled back, and a blocked run writes nothing to your repository. If you like, you can approve (and edit) the spec and plan before any code is written.
 
-**The rest of the Superpowers workflow**
+Flow also covers most of the rest of the Superpowers workflow:
 
-- **Brainstorm like a design review.** The spec offers two or three approaches with trade-offs and a recommendation (one approach needs a stated reason). With approval on you pick one and answer the model's open questions one at a time; without it, unanswered questions are recorded as assumptions and shown in the result.
-- **Design and plan documents.** Each finished change includes `docs/flow/specs/<date>-<slug>-design.md` and `docs/flow/plans/<date>-<slug>-plan.md` (turn off with `FLOW_WRITE_DOCS=false`).
-- **A git worktree per flow.** `--worktree` builds on a new branch in `.worktrees/` and leaves your checked-out repo untouched. When it is done you choose: **merge** (tests re-run in the worktree before and in your repo after; a failure undoes the merge), **open a pull request**, **keep** the branch, or **discard** it (only after typing the word `discard`).
-- **Two-stage review with fixes.** Each task is checked against its spec; the whole change is checked for spec and quality at the end (`--review thorough` also checks quality on every task). A blocking review gets one fix round. The implementer treats issues as claims to verify: it may push back with an empty change and the reviewer then re-weighs, and it may not edit tests to make a review pass.
-- **Systematic debugging.** After two failed attempts a debugging step finds the root cause first. After three, Flow stops and says the plan or the design may be wrong, instead of patching again. `voxcode flow diagnose RUN` explains where a run stopped or spent its tokens, and `--bundle FILE` writes a copy with no code, diffs or test output to share.
-- **Your own skills.** `voxcode flow skill new NAME --phase red` creates `.voxcode/flow-skills/NAME.md`; a project skill replaces the built-in one for its phase, and `voxcode flow skill lint` checks name, phase, description, a token budget and leftover placeholders.
-- **Hooks and tools for other agents.** `voxcode flow export --format claude --hook` also adds a `SessionStart` hook that runs `voxcode flow bootstrap` (a short overview, not the skills). The MCP server exposes `flow_skills`, `flow_skill` and `flow_check`.
+- **Brainstorming.** The spec offers two or three approaches with trade-offs and a recommendation. With approval on, you pick one and answer the model's open questions one at a time. Without it, unanswered questions are written down as assumptions and shown in the result.
+- **Design and plan documents.** Each finished change includes `docs/flow/specs/<date>-<slug>-design.md` and `docs/flow/plans/<date>-<slug>-plan.md`. Set `FLOW_WRITE_DOCS=false` to skip them.
+- **Git worktrees.** `--worktree` builds on a new branch under `.worktrees/` and leaves your checked-out repo alone. When it finishes you choose: merge (tests re-run in the worktree before and in your repo after, and a failure undoes the merge), open a pull request, keep the branch, or discard it (you have to type `discard`).
+- **Two-stage review.** Each task is checked against its spec, and the whole change is checked for spec and quality at the end. `--review thorough` checks quality on every task. A blocking review gets one round of fixes. The implementer treats review comments as claims to check, so it can push back with an empty change, but it may not edit tests to get past a review.
+- **Debugging.** After two failed attempts a debugging step looks for the root cause. After three, Flow stops and says the plan or design may be wrong instead of patching again. `voxcode flow diagnose RUN` explains where a run stopped or spent its tokens, and `--bundle FILE` writes a copy with no code, diffs or test output that is safe to share.
+- **Your own skills.** `voxcode flow skill new NAME --phase red` creates `.voxcode/flow-skills/NAME.md`. A project skill replaces the built-in one for its phase, and `voxcode flow skill lint` checks the name, phase, description, token budget and leftover placeholders.
+- **Other agents.** `voxcode flow export --format claude --hook` also adds a `SessionStart` hook that runs `voxcode flow bootstrap` (a short overview, not the skills). The MCP server exposes `flow_skills`, `flow_skill` and `flow_check`.
 
-**Not included:** running tasks in parallel with separate agents, implementer statuses such as `DONE_WITH_CONCERNS` or `NEEDS_CONTEXT`, a resumable run ledger, and Superpowers' browser visual companion. Flow runs tasks one at a time, and a blocked run starts over.
+What it doesn't do: run tasks in parallel with separate agents, report implementer statuses such as `DONE_WITH_CONCERNS` or `NEEDS_CONTEXT`, resume a run from a ledger, or offer Superpowers' browser visual companion. Tasks run one at a time, and a blocked run has to start over.
 
 ![Flow session view: phase track, session log, changed files and finish actions](docs/assets/flow-done.png)
 
@@ -207,23 +207,23 @@ voxcode flow skills                       # what each skill costs
 voxcode flow eval --modes flow,crew       # compare on examples/flow-evals with your model
 ```
 
-Flow needs a repository with a runnable test suite that passes to start. That is checked first, before any model call, and a failure shows the test output. Python tests run with the repo's own `.venv` or `venv` interpreter when there is one.
+Flow needs a repository whose test suite runs and passes. That is checked first, before any model call, and if it fails you see the test output. Python tests use the repo's own `.venv` or `venv` interpreter when there is one.
 
 <a id="explore"></a>
 ## Map and search
 
-Every page shares one app shell with a light/dark theme and a **command palette** (`Ctrl/Cmd+K`). Type a question and send it to Ask, the crew, search or the map.
+Every page shares one app shell with a light and dark theme and a command palette (`Ctrl/Cmd+K`). Type a question and send it to Ask, the crew, search or the map.
 
-**Codebase map** (`/map`). The call graph of your repository, laid out live in the browser with no external libraries. Symbols are sized by how many places call them and clustered by module. Click one to read its code, walk its callers and callees, or hand it to the crew.
+The codebase map (`/map`) shows the call graph of your repository, laid out live in the browser with no external libraries. Symbols are sized by how many places call them and clustered by module. Click one to read its code, walk its callers and callees, or hand it to the crew.
 
-**Search playground** (`/search`). See keyword, semantic and hybrid results side by side, and *why* each hybrid result ranked where it did: which retrievers found it, each one's share of the fused score, the terms it matched, and how often it's called.
+The search playground (`/search`) shows keyword, semantic and hybrid results side by side, and *why* each hybrid result ranked where it did: which retrievers found it, each one's share of the fused score, the terms it matched, and how often it's called.
 
 <a id="review"></a>
 ## Review
 
-Before anything touches your code, you review it in the browser: **select text in a plan to comment on it, delete it or replace it, comment on any line of a patch**, then approve or deny. A denial goes back to the agent as structured feedback, and the next version shows exactly what changed. You can also review **by voice**: hold <kbd>V</kbd> and talk, or just say *"approve"*.
+Before anything touches your code you can review it in the browser. Select text in a plan to comment on it, delete it or replace it, or comment on any line of a patch, then approve or deny. A denial goes back to the agent as structured feedback, and the next version shows exactly what changed. You can also review by voice: hold <kbd>V</kbd> and talk, or just say "approve".
 
-It works for **Claude Code's plans too**. One command adds a plan-mode hook, and every plan Claude writes opens here instead of the terminal prompt:
+It works for Claude Code's plans too. One command adds a plan-mode hook, and every plan Claude writes opens here instead of the terminal prompt:
 
 ```bash
 voxcode hook install claude        # PermissionRequest hook on ExitPlanMode (~/.claude/settings.json)
@@ -243,7 +243,7 @@ The review flow was inspired by [Plannotator](https://github.com/backnotprop/pla
 <a id="learning"></a>
 ## Learning
 
-VoxCode is a small ML system, not just a prompt around an LLM:
+Some parts of VoxCode learn from how you use it:
 
 | Feature | What it does | Why it matters |
 |---|---|---|
@@ -274,7 +274,7 @@ Measured in CI on a 2-core GitHub runner:
 
 The hot paths live in [`native/`](native/) as a PyO3 extension: one abi3 wheel per platform covers Python 3.10+. Parity tests run every function through both the Rust and Python implementations and require identical output, so switching backends never changes a search result. Reproduce the numbers with `python scripts/bench_native.py`.
 
-VoxCode also works **on** Rust projects: `impl`-aware symbols, a call graph from rust-analyzer (or a built-in resolver for `use`/`crate::`/`Self::` paths), and `cargo test` inside the repair loop.
+VoxCode also works on Rust projects: `impl`-aware symbols, a call graph from rust-analyzer (or a built-in resolver for `use`/`crate::`/`Self::` paths), and `cargo test` inside the repair loop.
 
 <a id="benchmarks"></a>
 ## Benchmarks
