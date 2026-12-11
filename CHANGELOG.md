@@ -2,6 +2,11 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.11.1] Dependency pin
+
+### Fixed
+- `tree-sitter-language-pack` 2.x removed `get_parser`, which broke symbol parsing and failed the type check on a fresh install. It is now pinned below 2 until the code is ported to the new API.
+
 ## [0.11.0] Flow, a test-first workflow
 
 Flow takes a request through spec, plan and then red, green and review for each small task, with code (not a prompt) deciding whether each step really happened. It follows the Superpowers workflow. Run it with `voxcode flow run "..."` or from `/flow`.
