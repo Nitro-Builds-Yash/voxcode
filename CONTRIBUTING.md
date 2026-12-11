@@ -35,7 +35,7 @@ mypy
 voxcode eval                            # retrieval changes: compare before/after
 ```
 
-* Put unit tests in `tests/unit/` and HTTP-level tests in `tests/integration/`.
+* Put unit tests in `tests/unit/`, Flow tests in `tests/flow/` and HTTP-level tests in `tests/integration/`.
 * Tests must not download models or call real LLMs. Use `FakeEmbedder` and `ScriptedProvider` from `tests/conftest.py`.
 * If you change chunking or parsing, bump `INDEX_FORMAT_VERSION` in `voxcode/codebase/indexer/index_store.py` so existing indexes are rebuilt.
 * New settings go in `voxcode/config/settings.py`, `.env.example` and `docs/configuration.md`.

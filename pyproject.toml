@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "voxcode"
 version = "0.11.1"
-description = "Voice-driven coding agent with hybrid code search, validated patches and VS Code integration."
+description = "Voice-assisted coding agent: ask a repository questions, get sourced answers or tested patches. Local-first, any model, MCP server."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
