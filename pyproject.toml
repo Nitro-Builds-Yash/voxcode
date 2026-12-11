@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "voxcode"
-version = "0.11.0"
+version = "0.11.1"
 description = "Voice-driven coding agent with hybrid code search, validated patches and VS Code integration."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,7 +29,7 @@ dependencies = [
     "qdrant-client>=1.10",
     "redis>=5.0",
     "tree-sitter>=0.23",
-    "tree-sitter-language-pack>=0.6",
+    "tree-sitter-language-pack>=0.6,<2",
     "watchdog>=4.0",
     "prometheus-client>=0.20",
 ]
