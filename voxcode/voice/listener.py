@@ -169,7 +169,6 @@ class VoiceListener:
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
 
-    # ----------------------------------------------------------- pub/sub
     def subscribe(self) -> queue.Queue:
         q: queue.Queue = queue.Queue(maxsize=200)
         with self._lock:
@@ -189,7 +188,6 @@ class VoiceListener:
                 except queue.Full:
                     pass
 
-    # --------------------------------------------------------- lifecycle
     @property
     def running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()

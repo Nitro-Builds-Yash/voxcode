@@ -63,7 +63,6 @@ def scripted(monkeypatch):
     monkeypatch.setattr(settings, "RERANK_ENABLED", False)
 
 
-# ------------------------------------------------------------------ git history
 def test_git_history_is_indexed_and_used_for_why_questions(sample_repo, tmp_path):
     init_git(sample_repo)
     commits = read_commits(sample_repo, 10)
@@ -87,7 +86,6 @@ def test_git_history_is_indexed_and_used_for_why_questions(sample_repo, tmp_path
     )
 
 
-# ------------------------------------------------------------- precise graph
 def test_precise_call_graph_resolves_the_right_definition(tmp_path):
     repo = tmp_path / "proj"
     (repo / "pkg").mkdir(parents=True)
@@ -103,7 +101,6 @@ def test_precise_call_graph_resolves_the_right_definition(tmp_path):
     assert callees == ["pkg/b.py"]  # name matching would also return pkg/a.py
 
 
-# ------------------------------------------------------------- query rewrite
 def test_query_rewrite_adds_search_queries(sample_repo, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "QUERY_REWRITE", True)
     provider = ScriptedProvider(
@@ -122,7 +119,6 @@ def test_query_rewrite_adds_search_queries(sample_repo, tmp_path, monkeypatch):
     assert "verify_password" in provider.prompts[-1].user_prompt
 
 
-# ------------------------------------------------------- native tool calling
 def test_tool_agent_uses_native_tool_calls(sample_repo, tmp_path):
     provider = ScriptedProvider(
         ["unused"],
@@ -151,7 +147,6 @@ def test_tool_agent_uses_native_tool_calls(sample_repo, tmp_path):
     assert [m["role"] for m in second_call_messages] == ["user", "assistant", "tool", "tool"]
 
 
-# ------------------------------------------------------------ plan + repair
 def test_plan_only_then_execute_with_approved_plan(sample_repo, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "PLAN_EDITS", True)
     plan_reply = (
@@ -183,7 +178,6 @@ def test_failure_files_from_test_output(sample_repo):
     ) == {"app/auth.py", "tests/test_auth.py"}
 
 
-# ------------------------------------------------------------ docker sandbox
 def test_docker_sandbox_command_is_locked_down(sample_repo, monkeypatch):
     args = docker_sandbox.build_run_args("c1", sample_repo, "python:3.12-slim")
     for flag in ("--memory", "--cpus", "--pids-limit", "--cap-drop", "--user"):
@@ -206,7 +200,6 @@ def test_docker_sandbox_command_is_locked_down(sample_repo, monkeypatch):
         docker_sandbox.use_docker()
 
 
-# ------------------------------------------------------------ branch + PR
 def test_commit_on_branch_leaves_working_tree_alone(sample_repo):
     init_git(sample_repo)
     from voxcode.execution.diff.diff_utils import extract_diff

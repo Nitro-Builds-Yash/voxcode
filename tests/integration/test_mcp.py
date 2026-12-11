@@ -49,3 +49,24 @@ def test_mcp_server_tools(isolated_storage, sample_repo, monkeypatch):
         assert "Authentication helpers" in read
 
     asyncio.run(scenario())
+
+
+def test_mcp_exposes_flow_skills_and_gates():
+    from voxcode.integrations.mcp_server import build_server
+
+    server = build_server()
+
+    async def scenario():
+        tools = {t.name: t for t in await server.list_tools()}
+        assert {"flow_skills", "flow_skill", "flow_check"} <= set(tools)
+        assert tools["flow_skill"].annotations.read_only_hint is True
+        listing = _text(await server.call_tool("flow_skills", {}))
+        assert "receive-review" in listing
+        body = _text(await server.call_tool("flow_skill", {"name": "tdd"}))
+        assert "ONLY the test" in body and "ONLY the implementation" not in body
+        verdict = _text(await server.call_tool("flow_check", {"kind": "spec", "json_text": '{"goal": "x"}'}))
+        assert "false" in verdict.lower() and "acceptance" in verdict
+        with pytest.raises(Exception, match="flow_skill"):  # noqa: B017 - the SDK wraps tool errors
+            await server.call_tool("flow_skill", {"name": "nope"})
+
+    asyncio.run(scenario())

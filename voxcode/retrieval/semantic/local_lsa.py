@@ -121,7 +121,6 @@ class LocalSemanticModel:
         vector = self.embed_query(query)
         return None if vector is None else self.doc_vectors @ vector
 
-    # ---------------------------------------------------------- persistence
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         terms = np.array(sorted(self.vocab, key=lambda t: self.vocab[t]))

@@ -1,53 +1,51 @@
-/* VoxCode app shell: "Red and black" design tokens (dark + light), navigation rail, command palette.
-   Fonts are bundled (SIL OFL, see fonts/), so the UI works offline. Accent names are slots:
-   --amber is the primary (signal red), --coral the second, --magenta the deepest crimson. */
-@font-face { font-family: 'Unbounded'; font-style: normal; font-weight: 400 500; font-display: swap; src: url(/static/fonts/unbounded-latin-500-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Unbounded'; font-style: normal; font-weight: 600 900; font-display: swap; src: url(/static/fonts/unbounded-latin-700-normal.woff2) format('woff2'); }
-@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/dm-sans-latin-400-normal.woff2) format('woff2'); }
-@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(/static/fonts/dm-sans-latin-500-normal.woff2) format('woff2'); }
-@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url(/static/fonts/dm-sans-latin-600-normal.woff2) format('woff2'); }
-@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 700 900; font-display: swap; src: url(/static/fonts/dm-sans-latin-700-normal.woff2) format('woff2'); }
+/* VoxCode app shell: design tokens (dark + light), navigation rail, command palette.
+   Neutral surfaces with one accent. Fonts are bundled (SIL OFL, see fonts/), so the UI works offline.
+   Token names are kept from earlier versions: --amber is the accent, --coral a lighter shade. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url(/static/fonts/inter-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url(/static/fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700 900; font-display: swap; src: url(/static/fonts/inter-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2'); }
 @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600 900; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2'); }
 :root {
-  --bg0: #070707; --card: #111010; --card2: #181314; --glass: rgba(17, 16, 16, .86); --input: #0c0b0b;
-  --border: #2e1a1c; --border2: #4a2428; --text: #f7f4f4; --muted: #c9bfc0; --faint: #857879;
-  --code-bg: #1c1112; --code-fg: #ff9aa3; --hdr: rgba(7, 7, 7, .86); --glow: #3a0a10; --shadow: 0 18px 60px rgba(0, 0, 0, .6);
-  --amber: #ff2e43; --coral: #ff7b86; --magenta: #b3001e; --mint: #4ade80; --sky: #e5e5e5; --violet: #ff9aa3; --red: #ff2e43;
-  --ok-line: #14532d; --bad-line: #7f1d1d; --info-line: #3f3f46; --on-grad: #ffffff;
-  --grad: linear-gradient(90deg, #ff2e43, #e0102a 55%, #8f0018);
-  --head: 'Unbounded', ui-sans-serif, system-ui, sans-serif;
-  --sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bg0: #0d0e10; --card: #131518; --card2: #1a1d21; --glass: #131518; --input: #0f1113;
+  --border: #25292f; --border2: #373d46; --text: #e7e9ec; --muted: #adb3bb; --faint: #7b838e;
+  --code-bg: #15181c; --code-fg: #e7e9ec; --hdr: #0d0e10; --glow: #0d0e10; --shadow: 0 8px 28px rgba(0, 0, 0, .45);
+  --amber: #e5484d; --coral: #ee6a6e; --magenta: #b42318; --mint: #3fb950; --sky: #58a6ff; --violet: #b392f0; --red: #f85149;
+  --ok-line: #1f4d2b; --bad-line: #62282b; --info-line: #264a78; --on-grad: #ffffff;
+  --grad: #e5484d;
+  --head: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --rail: 64px;
+  --rail: 56px;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg0: #faf7f7; --card: #ffffff; --card2: #f6eded; --glass: rgba(255, 255, 255, .94); --input: #ffffff;
-  --border: #ecdcdd; --border2: #dcc3c5; --text: #120a0b; --muted: #4a3b3d; --faint: #85777a;
-  --code-bg: #fdf0f1; --code-fg: #b3001e; --hdr: rgba(250, 247, 247, .92); --glow: #ffe1e4; --shadow: 0 18px 50px rgba(80, 10, 20, .12);
-  --amber: #d90429; --coral: #e5484d; --magenta: #8f0018; --mint: #15803d; --sky: #3f3f46; --violet: #c2185b; --red: #d90429;
-  --ok-line: #bbf7d0; --bad-line: #fecdd3; --info-line: #d4d4d8; --on-grad: #ffffff;
-  --grad: linear-gradient(90deg, #ff2e43, #d90429 55%, #8f0018);
+  --bg0: #f6f7f8; --card: #ffffff; --card2: #f0f2f4; --glass: #ffffff; --input: #ffffff;
+  --border: #dde0e4; --border2: #c6cbd2; --text: #16191d; --muted: #474e57; --faint: #6b7480;
+  --code-bg: #f1f3f5; --code-fg: #16191d; --hdr: #f6f7f8; --glow: #f6f7f8; --shadow: 0 8px 28px rgba(20, 24, 28, .12);
+  --amber: #d13438; --coral: #dc5156; --magenta: #a1262b; --mint: #1a7f37; --sky: #0969da; --violet: #8250df; --red: #cf222e;
+  --ok-line: #b7e3c1; --bad-line: #f5c2c7; --info-line: #b6d4f7; --on-grad: #ffffff;
+  --grad: #d13438;
   color-scheme: light;
 }
 html { background: var(--bg0); }
 body { -webkit-font-smoothing: antialiased; }
 code, pre, kbd { font-variant-ligatures: none; }
-::selection { background: rgba(255, 46, 67, .3); }
+::selection { background: rgba(88, 166, 255, .3); }
 body.vx-shell { padding-left: var(--rail); min-height: 100vh; transition: background-color .2s, color .2s; }
 
 /* ---------------------------------------------------------------- rail */
 .vx-rail { position: fixed; inset: 0 auto 0 0; width: var(--rail); z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 12px 0; background: var(--hdr); backdrop-filter: blur(12px); border-right: 1px solid var(--border); }
-.vx-logo { width: 38px; height: 38px; border-radius: 11px; background: var(--grad); display: grid; place-items: center; margin-bottom: 12px; box-shadow: 0 0 22px rgba(255, 46, 67, .5); }
-.vx-logo svg { width: 20px; height: 20px; stroke: var(--on-grad); }
-.vx-rail a, .vx-rail button { position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--faint);
+  padding: 12px 0; background: var(--hdr); border-right: 1px solid var(--border); }
+.vx-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--grad); display: grid; place-items: center; margin-bottom: 12px; }
+.vx-logo svg { width: 18px; height: 18px; stroke: var(--on-grad); }
+.vx-rail a, .vx-rail button { position: relative; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; color: var(--faint);
   background: none; border: 1px solid transparent; cursor: pointer; text-decoration: none; padding: 0; transition: color .15s, background .15s; }
 .vx-rail a:hover, .vx-rail button:hover { color: var(--text); background: var(--card2); }
 .vx-rail a.on { color: var(--text); background: var(--card2); border-color: var(--border); }
-.vx-rail a.on::before { content: ''; position: absolute; left: -10px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--grad); }
+.vx-rail a.on::before { content: ''; position: absolute; left: -8px; top: 10px; bottom: 10px; width: 2px; border-radius: 3px; background: var(--grad); }
 .vx-rail svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .vx-rail .tip { position: absolute; left: 54px; white-space: nowrap; font: 600 12px var(--sans); color: var(--text); background: var(--card); border: 1px solid var(--border);
   padding: 5px 9px; border-radius: 8px; opacity: 0; pointer-events: none; transform: translateX(-4px); transition: .15s; box-shadow: var(--shadow); }
@@ -56,12 +54,12 @@ body.vx-shell { padding-left: var(--rail); min-height: 100vh; transition: backgr
 .vx-kbd { font: 600 10.5px var(--mono); color: var(--faint); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; }
 
 /* ---------------------------------------------------------------- palette */
-.vx-pal-bg { position: fixed; inset: 0; z-index: 100; background: rgba(10, 6, 4, .55); backdrop-filter: blur(3px); display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; }
+.vx-pal-bg { position: fixed; inset: 0; z-index: 100; background: rgba(10, 6, 4, .55); display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; }
 .vx-pal-bg.open { display: flex; animation: vx-fade .12s ease-out; }
-.vx-pal { width: min(640px, 92vw); background: var(--card); border: 1px solid var(--border2); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+.vx-pal { width: min(640px, 92vw); background: var(--card); border: 1px solid var(--border2); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
 .vx-pal input { width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: 16px var(--sans); padding: 16px 18px; outline: none; }
 .vx-pal ul { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow: auto; }
-.vx-pal .grp { font: 700 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); padding: 10px 12px 4px; }
+.vx-pal .grp { font: 600 11px var(--sans); color: var(--faint); padding: 10px 12px 4px; }
 .vx-pal li.it { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; cursor: pointer; color: var(--muted); font-size: 14px; }
 .vx-pal li.it .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--card2); display: grid; place-items: center; flex: none; }
 .vx-pal li.it .ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

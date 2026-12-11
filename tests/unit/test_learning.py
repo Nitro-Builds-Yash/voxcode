@@ -18,8 +18,6 @@ from voxcode.learning.ranker import LinearRanker, QueryGroup, ranking_metrics
 from voxcode.models.code_chunk import CodeChunk
 from voxcode.models.retrieval_result import RetrievalResult
 
-# ----------------------------------------------------------------- ranker
-
 
 def test_pairwise_ranker_learns_the_useful_feature(tmp_path):
     rng = np.random.default_rng(0)
@@ -141,9 +139,6 @@ def test_retriever_uses_a_trained_ranker(isolated_storage, tmp_path, monkeypatch
     assert HybridRetriever(index).ranker is None
 
 
-# -------------------------------------------------------------- grounding
-
-
 def test_grounding_flags_invented_identifiers_and_files():
     context = "def verify_password(user, password):\n    return check_hash(password, user.hash)\n"
     symbols, files = grounding.repository_names([_chunk("verify_password", context, "app/auth.py")])
@@ -161,9 +156,6 @@ def test_grounding_flags_invented_identifiers_and_files():
         grounding.check("It returns True when the list is empty.", context, symbols, files).groundedness
         == 1.0
     )
-
-
-# ---------------------------------------------------------------- cascade
 
 
 def _result(path, score):
@@ -186,9 +178,6 @@ def test_cascade_difficulty_and_escalation():
     assert cascade.needs_escalation("Logout is handled in app/auth.py by logout().", 0.9, 0.75) == ""
 
 
-# ----------------------------------------------------------------- cache
-
-
 def test_answer_cache_normalises_expires_and_scopes():
     cache = AnswerCache(size=2, ttl=60)
     scope = ("repo", 1.0, "p", "m", "")
@@ -202,9 +191,6 @@ def test_answer_cache_normalises_expires_and_scopes():
     stale.put(scope, "q q", "x", {})
     stale._items[next(iter(stale._items))].created = time.time() - 5
     assert stale.get(scope, "q q") is None
-
-
-# ------------------------------------------------------------- pipeline
 
 
 @pytest.fixture
@@ -266,9 +252,6 @@ def test_repeated_question_is_served_from_cache(pipeline):
     assert not agent.ask(_request(key, "where is logout handled", "x")).cached
 
 
-# ------------------------------------------------- contextual retrieval
-
-
 def test_contextual_chunks_are_annotated_cached_and_searchable(
     isolated_storage, sample_repo, monkeypatch, tmp_path
 ):
@@ -299,9 +282,6 @@ def test_contextual_chunks_are_annotated_cached_and_searchable(
     assert plain.contextual_model is None and not any(
         c.context for c in plain.chunks
     )  # switching off rebuilds
-
-
-# ---------------------------------------------------------- intent model
 
 
 def test_intent_model_beats_keyword_rules():

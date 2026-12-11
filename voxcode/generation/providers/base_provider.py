@@ -47,7 +47,6 @@ class BaseProvider(ABC):
         self.base_url = base_url.rstrip("/")
         self._client: httpx.Client | None = None
 
-    # ------------------------------------------------------------- public
     @property
     def is_remote(self) -> bool:
         return not is_local_url(self.base_url)
@@ -91,14 +90,12 @@ class BaseProvider(ABC):
             self._client.close()
             self._client = None
 
-    # ------------------------------------------------- provider-specific
     @abstractmethod
     def _stream(self, prompt: PromptResult, usage: Usage) -> Iterator[str]: ...
 
     def _chat(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> ChatTurn:
         raise ProviderError(f"{self.provider_name} does not support native tool calling")
 
-    # ------------------------------------------------------------ helpers
     def _guard(self) -> None:
         if settings.LOCAL_ONLY and self.is_remote:
             raise ProviderError(

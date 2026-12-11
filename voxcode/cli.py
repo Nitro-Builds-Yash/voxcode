@@ -53,6 +53,47 @@ def build_parser() -> argparse.ArgumentParser:
     crew.add_argument("--mode", choices=["auto", "answer", "change"], default="auto")
     crew.add_argument("--tests", action="store_true", help="run tests against patches")
 
+    flow = sub.add_parser("flow", help="gated, test-first workflow (spec, plan, red, green, review)")
+    flow_sub = flow.add_subparsers(dest="flow_command", required=True)
+    flow_run = flow_sub.add_parser("run", help="run a change through the gated workflow")
+    flow_run.add_argument("task")
+    flow_run.add_argument("--repo", default=".")
+    flow_run.add_argument("--approve", action="store_true", help="pause for approval in the web UI")
+    flow_run.add_argument("--worktree", action="store_true", help="work on a git branch you can merge")
+    flow_run.add_argument(
+        "--review", choices=["lean", "thorough"], help="thorough also checks quality on every task"
+    )
+    flow_sub.add_parser("skills", help="list the skills and their token cost")
+    flow_export = flow_sub.add_parser("export", help="write the skills for another coding agent")
+    flow_export.add_argument("--format", choices=["claude", "agents", "cursor"], required=True)
+    flow_export.add_argument("--out", default=".")
+    flow_export.add_argument("--hook", action="store_true", help="claude: add a SessionStart hook")
+    flow_sub.add_parser("bootstrap", help="print the short workflow overview (for a session-start hook)")
+    flow_skill = flow_sub.add_parser("skill", help="create or check your own skills")
+    skill_sub = flow_skill.add_subparsers(dest="skill_command", required=True)
+    skill_new = skill_sub.add_parser("new", help="create a project skill in .voxcode/flow-skills")
+    skill_new.add_argument("name")
+    skill_new.add_argument("--phase", required=True)
+    skill_new.add_argument("--repo", default=".")
+    skill_lint = skill_sub.add_parser("lint", help="check skills for cost and quality problems")
+    skill_lint.add_argument("path", nargs="?", default="", help="a skills folder (default: built-in skills)")
+    flow_diagnose = flow_sub.add_parser("diagnose", help="why a run blocked or cost what it did")
+    flow_diagnose.add_argument("run_id", nargs="?", default="")
+    flow_diagnose.add_argument("--bundle", default="", help="write a scrubbed JSON copy to share")
+    flow_finish = flow_sub.add_parser("finish", help="merge, open a PR for, keep or discard a worktree run")
+    flow_finish.add_argument("run_id")
+    flow_finish.add_argument("action", choices=["merge", "pr", "keep", "discard"])
+    flow_finish.add_argument("--confirm", default="", help="discard needs --confirm discard")
+    flow_check = flow_sub.add_parser("check", help="run a gate on a JSON spec or plan (exit 1 if it fails)")
+    flow_check.add_argument("kind", choices=["spec", "plan"])
+    flow_check.add_argument("file")
+    flow_eval = flow_sub.add_parser("eval", help="compare flow and crew on small scenarios with your model")
+    flow_eval.add_argument("--scenarios", default="examples/flow-evals")
+    flow_eval.add_argument("--modes", default="flow,crew", help="comma separated: flow, crew")
+    flow_eval.add_argument("--repeat", type=int, default=1)
+    flow_eval.add_argument("--only", default="", help="comma separated scenario names")
+    flow_eval.add_argument("--out", default="", help="write the full results as JSON")
+
     evaluate = sub.add_parser("eval", help="retrieval or answer quality benchmark")
     evaluate.add_argument("--repo", default=".")
     evaluate.add_argument(
@@ -97,7 +138,6 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-# ------------------------------------------------------------------ commands
 # Each returns a process exit code. Repository commands run in a short-lived
 # process, so the precise call graph is built before exiting (a background
 # thread would die with the process and leave the index on name matching).
@@ -187,6 +227,156 @@ def _crew(args, parser) -> int:
         print(f"\nApply it with: POST /crews/{trace.id}/apply (or open /crew/{trace.id})")
     print(f"\n{trace.total_tokens:,} tokens · {len(trace.events)} events · run {trace.id}")
     return 0 if trace.status == "done" else 1
+
+
+def _flow(args, parser) -> int:
+    import json
+
+    from voxcode.flow import export, gates, skills
+
+    if args.flow_command == "skills":
+        for item in skills.catalog():
+            print(f"{item['name']:<11} {item['phase']:<11} {item['tokens']:>4} tokens  {item['description']}")
+        print(
+            f"\nloaded one phase at a time; loading all of them every time would cost {skills.always_on_tokens()} tokens"
+        )
+        return 0
+    if args.flow_command == "bootstrap":
+        print(export.bootstrap_text())
+        return 0
+    if args.flow_command == "export":
+        try:
+            written = export.export(args.format, Path(args.out), hook=args.hook)
+        except ValueError as exc:
+            print(f"voxcode: {exc}", file=sys.stderr)
+            return 2
+        for path in written:
+            print(path)
+        return 0
+    if args.flow_command == "skill":
+        return _flow_skill(args, parser)
+    if args.flow_command in ("diagnose", "finish"):
+        return _flow_run_tools(args)
+    if args.flow_command == "check":
+        try:
+            raw = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"voxcode: cannot read {args.file}: {exc}", file=sys.stderr)
+            return 2
+        if args.kind == "spec":
+            verdict = gates.check_spec(gates.normalize_spec(raw, ""))
+        else:
+            verdict = gates.check_plan(gates.normalize_plan(raw))
+        print(f"{args.kind}: {'passed' if verdict.passed else 'blocked'}")
+        for reason in verdict.reasons:
+            print(f"  - {reason}")
+        return 0 if verdict.passed else 1
+    if args.flow_command == "eval":
+        from voxcode.flow import evals
+
+        return evals.cli(args)
+    from voxcode.api.routes.flow import start_flow
+    from voxcode.crew.trace import trace_store
+
+    trace = start_flow(
+        args.task,
+        _repo(parser, args.repo),
+        args.approve,
+        isolation="worktree" if args.worktree else "copy",
+        review=args.review,
+    )
+    seq = -1
+    while True:
+        for event in trace.events_after(seq, timeout=1.0):
+            seq = event.seq
+            print(f"{event.t:6.1f}s  {event.agent:<12} {event.kind:<7} {event.text[:140]}")
+            if event.agent == "gate" and not event.data.get("passed"):
+                for reason in event.data.get("reasons", []):
+                    print(f"{'':>34}- {reason[:140]}")
+            if event.kind == "start" and event.agent == "you":
+                print(f"{'':>34}open /flow/{trace.id} to decide")
+        if trace.status != "running" and seq >= len(trace.events) - 1:
+            break
+    trace_store.save(trace)
+    result = trace.result
+    print()
+    if trace.status == "done":
+        print(result.get("summary", ""))
+        print(result["diff"])
+        if result.get("branch"):
+            print(f"\nWork is on branch {result['branch']}. Finish it with:")
+            print(f"  voxcode flow finish {trace.id} merge|pr|keep")
+        else:
+            print(f"\nApply it with: POST /crews/{trace.id}/apply (or open /flow/{trace.id})")
+    elif trace.status == "blocked":
+        print(f"Blocked: {result.get('error')}")
+        if (result.get("blocked") or {}).get("escalation"):
+            print(result["blocked"]["escalation"])
+        print(f"Why: voxcode flow diagnose {trace.id}")
+    print(f"\n{trace.total_tokens:,} tokens · {trace.status} · run {trace.id}")
+    return 0 if trace.status == "done" else 1
+
+
+def _flow_skill(args, parser) -> int:
+    from voxcode.flow import skills
+
+    if args.skill_command == "new":
+        target = _repo(parser, args.repo) / ".voxcode" / "flow-skills" / f"{args.name}.md"
+        if target.exists():
+            print(f"voxcode: {target} already exists", file=sys.stderr)
+            return 2
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(skills.scaffold(args.name, args.phase), encoding="utf-8")
+        print(target)
+        print("Edit it, then check it with: voxcode flow skill lint .voxcode/flow-skills")
+        return 0
+    folder = Path(args.path) if args.path else skills.SKILL_DIR
+    files = sorted(folder.glob("*.md"))
+    if not files:
+        print(f"voxcode: no skills found in {folder}", file=sys.stderr)
+        return 2
+    bad = 0
+    for path in files:
+        problems = skills.lint(skills._parse(path))
+        print(f"{'ok ' if not problems else 'FIX'} {path.name}")
+        for problem in problems:
+            print(f"      - {problem}")
+        bad += bool(problems)
+    return 1 if bad else 0
+
+
+def _flow_run_tools(args) -> int:
+    import json
+
+    from voxcode.crew.trace import trace_store
+    from voxcode.flow import diagnose, finish
+
+    run_id = args.run_id
+    if not run_id and args.flow_command == "diagnose":
+        flows = [r for r in trace_store.list(500) if r.get("mode") == "flow"]
+        run_id = flows[0]["id"] if flows else ""
+    data = trace_store.get(run_id) if run_id else None
+    if data is None or data.get("mode") != "flow":
+        print("voxcode: no such flow run", file=sys.stderr)
+        return 2
+    if args.flow_command == "diagnose":
+        if args.bundle:
+            Path(args.bundle).write_text(json.dumps(diagnose.bundle(data), indent=2), encoding="utf-8")
+            print(f"wrote a scrubbed copy (no code, diffs or test output) to {args.bundle}")
+        report = diagnose.diagnose(data)
+        print(f"run {report['run']}: {report['status']}")
+        for finding in report["findings"]:
+            print(f"  - {finding}")
+        return 0
+    result = data.get("result") or {}
+    try:
+        outcome = finish.finish(data["repository_path"], result, args.action, args.confirm)
+    except finish.FinishError as exc:
+        print(f"voxcode: {exc}", file=sys.stderr)
+        return 1
+    trace_store.update_result(run_id, finished={"action": args.action, **outcome})
+    print(json.dumps(outcome, indent=2))
+    return 0
 
 
 def _train_ranker(args, parser) -> int:
@@ -294,6 +484,7 @@ COMMANDS = {
     "ask": _query_command,
     "edit": _query_command,
     "crew": _crew,
+    "flow": _flow,
     "train-ranker": _train_ranker,
     "eval": _eval,
     "hook": _hook,

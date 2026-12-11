@@ -67,7 +67,7 @@ Recognised voice commands: `accept`, `reject`, `undo`, `next file`, `previous fi
 
 ## v0.7 additions
 
-- `POST /agent/feedback` — `{repository_path, query, files?, chunk_ids?, helpful}`. A helpful vote records the files or chunks that answered the question; it returns `{recorded, feedback_entries, min_for_training}`. The learned ranker retrains in the background once `RANKER_MIN_FEEDBACK` entries exist.
+- `POST /agent/feedback`: `{repository_path, query, files?, chunk_ids?, helpful}`. A helpful vote records the files or chunks that answered the question; it returns `{recorded, feedback_entries, min_for_training}`. The learned ranker retrains in the background once `RANKER_MIN_FEEDBACK` entries exist.
 - `POST /agent/apply` accepts `query`; the files changed by an accepted patch become feedback for that query.
 - Answers (`/agent/query` and the stream's `done` event) include:
   - `quality`: `{groundedness, checked, unsupported, citations, bad_citations}`
@@ -89,6 +89,21 @@ Plan and patch review endpoints (`/reviews…`) are documented in [review.md](re
 | `POST` | `/crews/{id}/apply` | Apply the run's patch to the working tree and re-index. `409` if there's no patch or it no longer applies. |
 
 The page at `/crew` (and `/crew/{id}` for one run) shows runs live.
+
+## v0.11 additions: flow
+
+A flow run is a trace like a crew run: list its events with `GET /crews/{id}/events` and apply its patch with `POST /crews/{id}/apply`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/flows` | Start a flow. Body: `task`, `repository_path`, `approve` (pause for questions, the spec and the plan, default `false`), `isolation` (`copy`, the default, or `worktree`), `review` (`lean` or `thorough`). Needs a repository with a passing test suite; `worktree` also needs a git repo with a commit. |
+| `GET` | `/flows` | Recent flow runs. |
+| `GET` | `/flows/{id}` | The trace plus `phases` (tokens, skill tokens, seconds, gates passed and blocked, retries per phase). `result` holds the spec, plan, tasks, `diff`, `summary`, `tests`, `review` and `context` when done, or `blocked` (phase, task, reasons) and `partial_diff` when a gate stopped it. `awaiting_approval` is set while waiting. |
+| `POST` | `/flows/{id}/decision` | Answer an approval. Body: `approved`, `note` (the answer, at a `question` stage), and `acceptance` and `approach` (edited criteria and chosen approach, spec stage) or `drop` (task ids to remove, plan stage). The waiting stage is `awaiting_approval.stage`: `question`, `spec` or `plan`. `409` if nothing is waiting. |
+| `POST` | `/flows/{id}/finish` | Finish a worktree flow. Body: `action` (`merge`, `pr`, `keep`, `discard`) and `confirm` (must be `"discard"` for discard). `409` if there is no unfinished branch, the repo is on another branch or dirty, the tests fail, or the merge conflicts (nothing is changed); `400` for discard without the word. Records `result.finished`. |
+| `GET` | `/flows/{id}/diagnosis` | Plain-language findings for a run. `?bundle=true` returns a copy with no code, diffs or test output, safe to share (gate reasons may name file paths). |
+| `GET` | `/flows/skills` | The skills with an estimated token cost each, and what loading all of them would cost. |
+| `GET` | `/flows/stats` | Across saved flows: outcomes, where flows were blocked, per-phase totals and skill tokens loaded versus always-on. |
 
 ## v0.10 additions
 

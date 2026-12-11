@@ -171,7 +171,6 @@ class RustResolver:
         self.trees: dict[str, Any] = {}
         self.file_module: dict[str, Module] = {}
 
-    # ---------------------------------------------------------- crates
     def _find_crates(self) -> dict[str, _Crate]:
         crates: dict[str, _Crate] = {}
         for manifest in sorted(self.repo.rglob("Cargo.toml")):
@@ -187,7 +186,6 @@ class RustResolver:
     def _crate_dir(self, rel: str) -> str:
         return _crate_for(rel, list(self.crates)) or "."
 
-    # ------------------------------------------------------ definitions
     def _locate(self, rel: str, line: int, kinds=("function", "method", "class")) -> CodeChunk | None:
         return min(
             (
@@ -255,7 +253,6 @@ class RustResolver:
                     elif path:
                         scope.aliases[local] = path
 
-    # -------------------------------------------------------- resolving
     def _absolute(
         self, segments: list[str], module: Module, impl_type: str | None, depth: int = 0
     ) -> list[str] | None:
@@ -388,7 +385,6 @@ class RustResolver:
             found += [h for h in hits if h not in found]
         return found
 
-    # ----------------------------------------------------------- edges
     def edges_for(self, files: set[str]) -> dict[str, list[str]]:
         edges: dict[str, list[str]] = defaultdict(list)
         for rel in sorted(files):

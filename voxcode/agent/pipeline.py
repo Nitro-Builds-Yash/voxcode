@@ -54,7 +54,6 @@ class AgentPipeline:
             history = self.memory.format_history(request.session_id)
         return ExecutionContext(request=request, plan=plan, conversation_history=history)
 
-    # ------------------------------------------------------------ helpers
     def _cache_scope(self, request: AgentRequest, context: ExecutionContext, provider) -> tuple | None:
         if not settings.ANSWER_CACHE or context.conversation_history:
             return None
@@ -86,7 +85,6 @@ class AgentPipeline:
         text = context.context.context if context.context else ""
         return grounding.check(answer, text, *names)
 
-    # ------------------------------------------------------------- answer
     def ask(self, request: AgentRequest, plan: ExecutionPlan | None = None) -> AgentResponse:
         plan = plan or self.plan(request)
         Metrics.record_request()

@@ -1,0 +1,1 @@
+{"task": "Add a min() method to the Stack class in stacks/stack.py that returns the smallest item in constant time and raises IndexError when the stack is empty. It must stay correct after pops."}
