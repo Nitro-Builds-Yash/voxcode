@@ -10,4 +10,4 @@
 | [Contributing](../CONTRIBUTING.md) | Setup, tests, building the Rust core |
 | [Changelog](../CHANGELOG.md) | What changed in each release |
 
-The screenshots in [`assets/`](assets/) show the Flow page.
+The screenshots in [`assets/`](assets/) show the Flow page. [`interview/`](interview/) holds a generated interview-prep guide for the project.

@@ -312,9 +312,9 @@ voxcode/
 │   └── ui/               web app: Ask, Crew, Map, Search, Reviews + shared shell
 ├── native/               Rust core (PyO3 + maturin)
 ├── vscode-extension/     VS Code extension (TypeScript)
-├── tests/                unit/ and integration/ (no models or network needed)
+├── tests/                unit/, integration/ and flow/ (no models or network needed)
 ├── deploy/               Dockerfile, docker-compose, Prometheus + Grafana
-├── docs/                 architecture, API, configuration, images
+├── docs/                 architecture, API, configuration, review, images, interview guide
 ├── examples/             a tiny project to try VoxCode on
 ├── requirements/         pinned install sets (base, CUDA)
 └── scripts/              launchers and the native benchmark
