@@ -8,7 +8,7 @@ COPY native /src/native
 RUN /opt/maturin/bin/maturin build --release --manifest-path /src/native/Cargo.toml -o /wheels
 
 # --- Application ------------------------------------------------------------
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
