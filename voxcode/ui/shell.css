@@ -36,7 +36,7 @@ code, pre, kbd { font-variant-ligatures: none; }
 ::selection { background: rgba(88, 166, 255, .3); }
 body.vx-shell { padding-left: var(--rail); min-height: 100vh; transition: background-color .2s, color .2s; }
 
-/* ---------------------------------------------------------------- rail */
+/* Rail */
 .vx-rail { position: fixed; inset: 0 auto 0 0; width: var(--rail); z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 12px 0; background: var(--hdr); border-right: 1px solid var(--border); }
 .vx-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--grad); display: grid; place-items: center; margin-bottom: 12px; }
@@ -53,7 +53,7 @@ body.vx-shell { padding-left: var(--rail); min-height: 100vh; transition: backgr
 .vx-rail .grow { flex: 1; }
 .vx-kbd { font: 600 10.5px var(--mono); color: var(--faint); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; }
 
-/* ---------------------------------------------------------------- palette */
+/* Palette */
 .vx-pal-bg { position: fixed; inset: 0; z-index: 100; background: rgba(10, 6, 4, .55); display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; }
 .vx-pal-bg.open { display: flex; animation: vx-fade .12s ease-out; }
 .vx-pal { width: min(640px, 92vw); background: var(--card); border: 1px solid var(--border2); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
@@ -70,7 +70,7 @@ body.vx-shell { padding-left: var(--rail); min-height: 100vh; transition: backgr
 .vx-pal .foot { display: flex; gap: 14px; padding: 9px 14px; border-top: 1px solid var(--border); font: 11.5px var(--sans); color: var(--faint); }
 @keyframes vx-fade { from { opacity: 0; } }
 
-/* ---------------------------------------------------------------- shared components */
+/* Shared components */
 .vx-toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 120; background: var(--card); color: var(--text); border: 1px solid var(--border2);
   padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow); display: none; font: 14px var(--sans); }
 .vx-skel { background: linear-gradient(90deg, var(--card2), var(--border), var(--card2)); background-size: 200% 100%; animation: vx-shim 1.2s infinite; border-radius: 8px; }

@@ -314,7 +314,7 @@ voxcode/
 ├── vscode-extension/     VS Code extension (TypeScript)
 ├── tests/                unit/, integration/ and flow/ (no models or network needed)
 ├── deploy/               Dockerfile, docker-compose, Prometheus + Grafana
-├── docs/                 architecture, API, configuration, review, images, interview guide
+├── docs/                 architecture, API, configuration, review, images
 ├── examples/             a tiny project to try VoxCode on
 ├── requirements/         pinned install sets (base, CUDA)
 └── scripts/              launchers and the native benchmark
