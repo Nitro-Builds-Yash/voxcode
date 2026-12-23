@@ -61,6 +61,9 @@ def _clean_path(raw: str) -> str | None:
         return None
     if path.startswith(("a/", "b/")):
         path = path[2:]
+    if "\\" in path or re.match(r"[A-Za-z]:", path):
+        # `..\x` and `C:\x` are separators and roots on Windows but plain names to PurePosixPath
+        raise UnsafeDiffError(f"Refusing patch path outside the repository: {raw!r}")
     pure = PurePosixPath(path)
     if pure.is_absolute() or ".." in pure.parts or not path:
         raise UnsafeDiffError(f"Refusing patch path outside the repository: {raw!r}")

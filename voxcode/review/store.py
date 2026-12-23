@@ -37,7 +37,7 @@ class ReviewStore:
         review.updated = time.time()
         try:
             self.root.mkdir(parents=True, exist_ok=True)
-            (self.root / f"{review.id}.json").write_text(review.model_dump_json(indent=1))
+            (self.root / f"{review.id}.json").write_text(review.model_dump_json(indent=1), encoding="utf-8")
         except OSError as exc:
             logger.warning("Could not archive review %s: %s", review.id, exc)
 
@@ -47,7 +47,7 @@ class ReviewStore:
             path = self.root / f"{review_id}.json"
             if not re.fullmatch(r"[a-f0-9]{12}", review_id) or not path.exists():
                 raise ReviewNotFound(review_id)
-            review = Review.model_validate_json(path.read_text())
+            review = Review.model_validate_json(path.read_text(encoding="utf-8"))
             self._reviews[review_id] = review
         return review
 
@@ -57,7 +57,9 @@ class ReviewStore:
             for path in self.root.glob("*.json"):
                 if path.stem not in seen:
                     try:
-                        seen[path.stem] = Review.model_validate_json(path.read_text()).summary()
+                        seen[path.stem] = Review.model_validate_json(
+                            path.read_text(encoding="utf-8")
+                        ).summary()
                     except ValueError:
                         continue
         return sorted(seen.values(), key=lambda r: r["updated"], reverse=True)[:limit]
@@ -70,7 +72,9 @@ class ReviewStore:
             for path in self.root.glob("*.json"):
                 if path.stem not in self._reviews:
                     try:
-                        self._reviews[path.stem] = Review.model_validate_json(path.read_text())
+                        self._reviews[path.stem] = Review.model_validate_json(
+                            path.read_text(encoding="utf-8")
+                        )
                     except ValueError:
                         continue
         for review in sorted(self._reviews.values(), key=lambda r: r.updated, reverse=True):

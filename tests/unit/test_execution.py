@@ -33,6 +33,34 @@ def test_unsafe_paths_rejected(sample_repo):
         patch_service.check(sample_repo, evil)
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "..\\outside.py",
+        "sub\\..\\..\\outside.py",
+        "C:\\Windows\\win.ini",
+        "C:/Windows/win.ini",
+        ".git\\config",
+    ],
+)
+def test_windows_style_paths_rejected(sample_repo, path):
+    evil = f"--- a/{path}\n+++ b/{path}\n@@ -0,0 +1 @@\n+x\n"
+    with pytest.raises(UnsafeDiffError):
+        patch_service.check(sample_repo, evil)
+
+
+def test_non_ascii_patch_round_trips(tmp_path, monkeypatch):
+    monkeypatch.setattr(patch_service, "CACHE_DIR", tmp_path / "cache")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "greet.py").write_text("print('hello')\n", encoding="utf-8")
+    diff = "--- a/greet.py\n+++ b/greet.py\n@@ -1 +1 @@\n-print('hello')\n+print('नमस्ते, héllo')\n"
+    patch_service.apply(repo, diff)
+    assert (repo / "greet.py").read_text(encoding="utf-8") == "print('नमस्ते, héllo')\n"
+    patch_service.undo_last(repo)
+    assert (repo / "greet.py").read_text(encoding="utf-8") == "print('hello')\n"
+
+
 def test_check_preview_apply_undo(sample_repo, tmp_path, monkeypatch):
     monkeypatch.setattr(patch_service, "CACHE_DIR", tmp_path / "cache")
     ok, output = patch_service.check(sample_repo, DIFF)

@@ -37,6 +37,8 @@ def _run_apply(cwd: Path, diff: str, *extra: str) -> subprocess.CompletedProcess
         input=normalize_diff(diff),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=60,
     )
 

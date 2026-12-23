@@ -107,10 +107,22 @@ def run_in_docker(workdir: Path, command: list[str], timeout: int, image: str | 
     name = f"voxcode-test-{uuid.uuid4().hex[:10]}"
 
     def docker(*args: str, check_timeout: int = 900) -> subprocess.CompletedProcess:
-        return subprocess.run(["docker", *args], capture_output=True, text=True, timeout=check_timeout)
+        return subprocess.run(
+            ["docker", *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=check_timeout,
+        )
 
     started = subprocess.run(
-        build_run_args(name, workdir, image), capture_output=True, text=True, timeout=300
+        build_run_args(name, workdir, image),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=300,
     )
     if started.returncode != 0:
         return 1, f"Could not start sandbox container: {started.stderr.strip()}", False

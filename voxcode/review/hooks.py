@@ -27,7 +27,7 @@ def install_claude(project: bool = False, command: str = HOOK_COMMAND) -> Path:
     path = claude_settings_path(project)
     data: dict = {}
     if path.exists():
-        data = json.loads(path.read_text() or "{}")
+        data = json.loads(path.read_text(encoding="utf-8") or "{}")
         shutil.copy2(path, path.with_suffix(f".json.bak-{int(time.time())}"))
     hooks = data.setdefault("hooks", {}).setdefault("PermissionRequest", [])
     hooks[:] = [
@@ -42,7 +42,7 @@ def install_claude(project: bool = False, command: str = HOOK_COMMAND) -> Path:
         }
     )
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 
 
@@ -50,7 +50,7 @@ def uninstall_claude(project: bool = False) -> bool:
     path = claude_settings_path(project)
     if not path.exists():
         return False
-    data = json.loads(path.read_text() or "{}")
+    data = json.loads(path.read_text(encoding="utf-8") or "{}")
     hooks = data.get("hooks", {}).get("PermissionRequest", [])
     kept = [
         h
@@ -62,7 +62,7 @@ def uninstall_claude(project: bool = False) -> bool:
     data["hooks"]["PermissionRequest"] = kept
     if not kept:
         del data["hooks"]["PermissionRequest"]
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return True
 
 

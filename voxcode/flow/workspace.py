@@ -33,7 +33,9 @@ class Workspace:
         # Test runs leave caches and build output behind; they must never end up in the patch.
         exclude = self.path / ".git" / "info" / "exclude"
         exclude.parent.mkdir(exist_ok=True)
-        exclude.write_text("\n".join([*sorted(IGNORED_DIRS - {".git"}), "*.pyc", "*.pyo", "target"]) + "\n")
+        exclude.write_text(
+            "\n".join([*sorted(IGNORED_DIRS - {".git"}), "*.pyc", "*.pyo", "target"]) + "\n", encoding="utf-8"
+        )
         self._git("add", "-A")
         self._git("-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "baseline")
         self.base = self._git("rev-parse", "HEAD").stdout.strip()
@@ -47,6 +49,8 @@ class Workspace:
             input=input,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
             env=self._env or {**os.environ, **_GIT_ENV},
         )
@@ -132,7 +136,15 @@ class GitWorktree(Workspace):
         self._env = dict(os.environ) if all(identity) else {**os.environ, **_GIT_ENV}
 
     def _run_in(self, cwd: Path, *args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=120)
+        return subprocess.run(
+            ["git", *args],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
 
     def _run(self, *args: str) -> subprocess.CompletedProcess:
         return self._run_in(self.repo, *args)

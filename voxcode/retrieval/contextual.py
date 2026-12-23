@@ -58,14 +58,14 @@ class ChunkContextualizer:
         contexts: dict[str, str] | None = None
         if cache.exists():
             try:
-                contexts = json.loads(cache.read_text())
+                contexts = json.loads(cache.read_text(encoding="utf-8"))
             except ValueError:
                 contexts = None
         if contexts is None:
             contexts = self._ask(rel, source, names)
             if contexts:
                 cache.parent.mkdir(parents=True, exist_ok=True)
-                cache.write_text(json.dumps(contexts))
+                cache.write_text(json.dumps(contexts), encoding="utf-8")
         count = 0
         for chunk in chunks:
             sentence = contexts.get(_base(chunk.symbol_name)) if contexts else None

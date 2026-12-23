@@ -39,7 +39,13 @@ class BranchResult:
 
 def _git(repo: Path, *args: str, input: str | None = None) -> str:
     result = subprocess.run(
-        ["git", "-C", str(repo), *args], capture_output=True, text=True, input=input, timeout=120
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        input=input,
+        timeout=120,
     )
     if result.returncode != 0:
         raise GitError(f"git {' '.join(args[:2])} failed: {(result.stderr or result.stdout).strip()}")

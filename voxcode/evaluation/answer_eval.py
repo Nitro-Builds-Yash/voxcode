@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> None:
     repo = resolve_repository_path(str(args.repo))
     key = services.ensure_indexed(repo)
     judge_provider = services.registry.get_provider(args.judge_provider)
-    cases = json.loads(args.questions.read_text())
+    cases = json.loads(args.questions.read_text(encoding="utf-8"))
 
     scores = []
     for number, case in enumerate(cases, start=1):

@@ -45,7 +45,7 @@ def detect_test_command(repo: Path) -> list[str] | None:
     package_json = repo / "package.json"
     if package_json.exists():
         try:
-            script = json.loads(package_json.read_text()).get("scripts", {}).get("test", "")
+            script = json.loads(package_json.read_text(encoding="utf-8")).get("scripts", {}).get("test", "")
         except ValueError:
             script = ""
         if script and "no test specified" not in script:
@@ -54,7 +54,7 @@ def detect_test_command(repo: Path) -> list[str] | None:
         return ["go", "test", "./..."]
     cargo = repo / "Cargo.toml"
     if cargo.exists():
-        workspace = "[workspace]" in cargo.read_text(errors="ignore")
+        workspace = "[workspace]" in cargo.read_text(errors="ignore", encoding="utf-8")
         return ["cargo", "test", "--quiet", *(["--workspace"] if workspace else [])]
     pyproject = repo / "pyproject.toml"
     if (
@@ -63,7 +63,7 @@ def detect_test_command(repo: Path) -> list[str] | None:
         or (repo / "tests").is_dir()
         or any(repo.glob("test_*.py"))
         or any(repo.glob("*_test.py"))
-        or (pyproject.exists() and "[tool.pytest" in pyproject.read_text(errors="ignore"))
+        or (pyproject.exists() and "[tool.pytest" in pyproject.read_text(errors="ignore", encoding="utf-8"))
     ):
         return [_python_for(repo), "-m", "pytest", "-x", "-q", "--no-header"]
     return None
@@ -124,6 +124,8 @@ def run_tests_with_patch(repo: Path, diff: str, timeout: int) -> TestReport | No
             input=normalize_diff(diff),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=60,
         )
         if applied.returncode != 0:
@@ -137,6 +139,8 @@ def run_tests_with_patch(repo: Path, diff: str, timeout: int) -> TestReport | No
                 cwd=sandbox,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout,
                 env={**os.environ, "CI": "1"},
             )
@@ -187,7 +191,9 @@ def _rust_test_file(test_path: str, repo: Path) -> str | None:
         candidates += [p.relative_to(repo).as_posix() for p in sorted((repo / "tests").glob("*.rs"))]
     for rel in candidates:
         path = repo / rel
-        if path.is_file() and re.search(rf"\bfn\s+{re.escape(name)}\b", path.read_text(errors="ignore")):
+        if path.is_file() and re.search(
+            rf"\bfn\s+{re.escape(name)}\b", path.read_text(errors="ignore", encoding="utf-8")
+        ):
             return rel
     return None
 
@@ -198,7 +204,15 @@ def run_tests(repo: Path, timeout: int) -> TestReport | None:
     if command is None:
         return None
     try:
-        result = subprocess.run(command, cwd=repo, capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run(
+            command,
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
     except subprocess.TimeoutExpired:
         return TestReport(" ".join(command), False, "Timed out", timed_out=True)
     output = (result.stdout + "\n" + result.stderr).strip()

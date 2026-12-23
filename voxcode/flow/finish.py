@@ -27,7 +27,16 @@ class FinishError(Exception):
 
 
 def _git(cwd: Path, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=300, env=env)
+    return subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=300,
+        env=env,
+    )
 
 
 def _identity_env(repo: Path) -> dict:
@@ -125,7 +134,7 @@ def _pull_request(repo: Path, result: dict, branch: str, base: str) -> dict:
         title = (result.get("spec") or {}).get("goal") or branch
         made = subprocess.run(
             ["gh", "pr", "create", "--head", branch, "--base", base, "--title", title, "--body", result.get("summary") or ""],
-            cwd=repo, capture_output=True, text=True, timeout=120,
+            cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
         )  # fmt: skip
         if made.returncode == 0:
             url = made.stdout.strip().splitlines()[-1]

@@ -74,10 +74,12 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     if args.embedding_models:
-        compare_embedders(args.repo, json.loads(args.queries.read_text()), args.embedding_models.split(","))
+        compare_embedders(
+            args.repo, json.loads(args.queries.read_text(encoding="utf-8")), args.embedding_models.split(",")
+        )
         return
 
-    cases = json.loads(args.queries.read_text())
+    cases = json.loads(args.queries.read_text(encoding="utf-8"))
     registry = ModelRegistry()
     embedder = registry.get_embedder()
     indexer = RepositoryIndexer()

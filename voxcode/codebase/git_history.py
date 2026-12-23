@@ -42,6 +42,8 @@ def read_commits(repo: Path, limit: int) -> list[Commit]:
             ["git", "-C", str(repo), "log", f"-n{limit}", "--no-merges", "--name-only", f"--format={fmt}"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=60,
             check=True,
         ).stdout
