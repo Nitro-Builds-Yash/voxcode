@@ -81,12 +81,22 @@ _FUNCTION_VALUES = {"arrow_function", "function_expression", "function", "genera
 
 @cache
 def _get_parser(language: str):
+    """A tree-sitter parser for `language`, or None when no grammar is available.
+
+    tree-sitter-language-pack 1.x exposes `get_parser`; 2.x dropped it and
+    returns a plain `tree_sitter.Language` from `get_language` instead.
+    """
     try:
-        from tree_sitter_language_pack import get_parser
+        import tree_sitter_language_pack as pack
     except ImportError:
         return None
     try:
-        return get_parser(language)
+        get_parser = getattr(pack, "get_parser", None)
+        if get_parser is not None:
+            return get_parser(language)
+        from tree_sitter import Parser
+
+        return Parser(pack.get_language(language))
     except Exception as exc:  # unknown grammar or broken install
         logger.debug("No tree-sitter grammar for %s: %s", language, exc)
         return None

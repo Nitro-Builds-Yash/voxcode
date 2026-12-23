@@ -2,6 +2,12 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.11.2] Parser and tooling updates
+
+### Changed
+- Symbol parsing works with `tree-sitter-language-pack` 2.x as well as 1.x (2.x returns a `Language` from `get_language` instead of a parser from `get_parser`), so the pin is relaxed to `<3`.
+- CI uses current `checkout`, `setup-python` and `setup-node` actions, and the pre-commit hooks are updated (ruff 0.17.8).
+
 ## [0.11.1] Dependency pin
 
 ### Fixed
