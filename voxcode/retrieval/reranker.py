@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 
 
 class CrossEncoderReranker:

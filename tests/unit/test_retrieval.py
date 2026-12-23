@@ -3,7 +3,7 @@ from qdrant_client import QdrantClient
 from voxcode.codebase.indexer.index_store import IndexStore
 from voxcode.codebase.indexer.indexer import RepositoryIndexer
 from voxcode.generation.context.context_builder import ContextBuilder
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 from voxcode.retrieval.hybrid.fusion import reciprocal_rank_fusion
 from voxcode.retrieval.hybrid.hybrid_retriever import HybridRetriever
 from voxcode.retrieval.semantic.vector_store import VectorStore

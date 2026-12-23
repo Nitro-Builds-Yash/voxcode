@@ -3,7 +3,7 @@ from pathlib import Path
 from qdrant_client import QdrantClient
 
 from tests.conftest import SAMPLE_FILES
-from voxcode.codebase.chunker.chunker import build_chunks
+from voxcode.codebase.chunker import build_chunks
 from voxcode.codebase.indexer.index_store import IndexStore
 from voxcode.codebase.indexer.indexer import RepositoryIndexer
 from voxcode.codebase.indexer.scanner import scan_repository

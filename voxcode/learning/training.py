@@ -30,7 +30,7 @@ from voxcode.config import paths
 from voxcode.learning import feedback
 from voxcode.learning.features import FEATURE_NAMES, CandidateLists, featurize
 from voxcode.learning.ranker import LinearRanker, QueryGroup, ranking_metrics
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 from voxcode.retrieval.bm25.bm25_retriever import BM25Retriever
 
 logger = logging.getLogger(__name__)

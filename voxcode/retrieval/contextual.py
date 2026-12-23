@@ -19,7 +19,7 @@ import logging
 from voxcode.config import paths
 from voxcode.core.json_extract import first_json_with
 from voxcode.generation.prompts.prompt_result import PromptResult
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 
 logger = logging.getLogger(__name__)
 

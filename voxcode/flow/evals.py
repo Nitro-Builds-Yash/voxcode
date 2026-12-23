@@ -22,8 +22,8 @@ from pathlib import Path
 
 from voxcode.config.settings import settings
 from voxcode.crew.trace import Trace
-from voxcode.execution.diff.diff_utils import normalize_diff
-from voxcode.execution.testing.test_runner import run_tests
+from voxcode.execution.diff_utils import normalize_diff
+from voxcode.execution.test_runner import run_tests
 
 Runner = Callable[[str, Path], Trace]  # (task, repository copy) -> finished trace
 

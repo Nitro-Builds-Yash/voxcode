@@ -13,11 +13,11 @@ from voxcode.agent.pipeline import AgentPipeline
 from voxcode.agent.runtime import runtime_cache  # noqa: F401 (re-exported for scripts)
 from voxcode.agent.tool_agent import ToolAgent
 from voxcode.codebase.indexer.indexer import IndexStats, RepositoryIndexer
-from voxcode.codebase.watcher.watcher import WatchManager
+from voxcode.codebase.watcher import WatchManager
 from voxcode.config.settings import settings
 from voxcode.core.model_registry import ModelRegistry
 from voxcode.core.repository import repository_key
-from voxcode.voice.emotion.emotion_analyzer import EmotionAnalyzer, EmotionProfile, analyze_with_audio
+from voxcode.voice.emotion import EmotionAnalyzer, EmotionProfile, analyze_with_audio
 
 logger = logging.getLogger(__name__)
 

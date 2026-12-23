@@ -24,8 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from voxcode.config import paths
-from voxcode.models.code_chunk import CodeChunk
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import CodeChunk, RetrievalResult
 from voxcode.retrieval.bm25.tokenizer import tokenize
 
 logger = logging.getLogger(__name__)

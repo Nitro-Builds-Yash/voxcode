@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 from voxcode.retrieval.bm25.tokenizer import tokenize
 
 FEATURE_NAMES = [

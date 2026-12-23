@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from voxcode.models.code_chunk import CodeChunk
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import CodeChunk, RetrievalResult
 from voxcode.retrieval.bm25.bm25_retriever import to_result
 from voxcode.retrieval.semantic.vector_store import VectorStore
 

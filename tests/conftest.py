@@ -145,7 +145,7 @@ def isolated_storage(tmp_path, monkeypatch):
     from voxcode.agent import runtime
     from voxcode.api import services
     from voxcode.codebase.indexer.index_store import IndexStore
-    from voxcode.execution.patch import patch_service
+    from voxcode.execution import patch_service
     from voxcode.retrieval.semantic import vector_store
 
     store = IndexStore(tmp_path / "indexes")

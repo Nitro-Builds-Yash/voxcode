@@ -29,7 +29,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from voxcode.execution.diff.diff_utils import touched_paths
+from voxcode.execution.diff_utils import touched_paths
 
 DEFAULT_WORKDIR = Path.home() / ".voxcode" / "swebench"
 K_VALUES = (1, 5, 10)

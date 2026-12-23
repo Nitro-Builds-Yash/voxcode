@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 
 _DEFINITION_TYPES = {"function", "method", "class"}
 

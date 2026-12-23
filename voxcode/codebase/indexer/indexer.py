@@ -13,7 +13,7 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from voxcode.codebase.chunker.chunker import build_chunks
+from voxcode.codebase.chunker import build_chunks
 from voxcode.codebase.git_history import read_commits
 from voxcode.codebase.graph.precise import build_call_edges
 from voxcode.codebase.indexer.index_store import (

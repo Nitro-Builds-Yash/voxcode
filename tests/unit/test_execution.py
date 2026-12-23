@@ -1,8 +1,8 @@
 import pytest
 
-from voxcode.execution.diff.diff_utils import UnsafeDiffError, extract_diff, files_in_diff
-from voxcode.execution.patch import patch_service
-from voxcode.execution.testing.test_runner import detect_test_command, run_tests_with_patch
+from voxcode.execution import patch_service
+from voxcode.execution.diff_utils import UnsafeDiffError, extract_diff, files_in_diff
+from voxcode.execution.test_runner import detect_test_command, run_tests_with_patch
 
 RAW_DIFF = """--- a/app/auth.py
 +++ b/app/auth.py
@@ -91,7 +91,7 @@ def test_tests_run_against_patch_in_sandbox(sample_repo):
 
 
 def test_sandbox_links_nested_dependency_folders(sample_repo, tmp_path):
-    from voxcode.execution.testing.test_runner import _copy_repo
+    from voxcode.execution.test_runner import _copy_repo
 
     (sample_repo / "packages/web/node_modules/lib").mkdir(parents=True)
     (sample_repo / "packages/web/node_modules/lib/index.js").write_text("module.exports = 1\n")

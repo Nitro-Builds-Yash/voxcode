@@ -156,7 +156,7 @@ def test_diagnose_command_and_bundle(tmp_path, capsys, monkeypatch):
 
 
 def test_tests_run_with_the_repos_own_python_when_it_has_a_venv(tmp_path):
-    from voxcode.execution.testing import test_runner
+    from voxcode.execution import test_runner
 
     (tmp_path / "test_thing.py").write_text("def test_x():\n    assert True\n")
     assert test_runner.detect_test_command(tmp_path)[0] != str(tmp_path / ".venv" / "bin" / "python")
@@ -168,7 +168,7 @@ def test_tests_run_with_the_repos_own_python_when_it_has_a_venv(tmp_path):
 
 
 def test_root_level_test_files_count_as_a_test_suite(tmp_path):
-    from voxcode.execution.testing import test_runner
+    from voxcode.execution import test_runner
 
     assert test_runner.detect_test_command(tmp_path) is None
     (tmp_path / "widget_test.py").write_text("def test_x():\n    assert True\n")

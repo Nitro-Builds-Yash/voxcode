@@ -19,8 +19,8 @@ from voxcode.codebase.indexer.index_store import IndexStore
 from voxcode.codebase.indexer.indexer import RepositoryIndexer
 from voxcode.config.settings import settings
 from voxcode.core.model_registry import ModelRegistry
-from voxcode.execution.testing import docker_sandbox
-from voxcode.execution.testing.test_runner import failure_files
+from voxcode.execution import docker_sandbox
+from voxcode.execution.test_runner import failure_files
 from voxcode.generation.providers.types import ChatTurn, ToolCall
 from voxcode.integrations.github import commit_on_branch, open_pull_request, parse_github_remote
 
@@ -202,7 +202,7 @@ def test_docker_sandbox_command_is_locked_down(sample_repo, monkeypatch):
 
 def test_commit_on_branch_leaves_working_tree_alone(sample_repo):
     init_git(sample_repo)
-    from voxcode.execution.diff.diff_utils import extract_diff
+    from voxcode.execution.diff_utils import extract_diff
 
     before = (sample_repo / "app/auth.py").read_text()
     result = commit_on_branch(sample_repo, extract_diff(GOOD_DIFF), "Document logout")

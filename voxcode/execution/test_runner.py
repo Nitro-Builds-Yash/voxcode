@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from voxcode.codebase.indexer.scanner import IGNORED_DIRS
-from voxcode.execution.diff.diff_utils import normalize_diff
-from voxcode.execution.testing.docker_sandbox import container_test_command, run_in_docker, use_docker
+from voxcode.execution.diff_utils import normalize_diff
+from voxcode.execution.docker_sandbox import container_test_command, run_in_docker, use_docker
 
 # Heavy directories linked (not copied) into the sandbox so tests can import them.
 _LINKED = {"node_modules", ".venv", "venv", "target"}

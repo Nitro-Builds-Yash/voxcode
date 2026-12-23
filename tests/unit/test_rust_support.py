@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from voxcode.codebase.chunker.chunker import build_chunks
+from voxcode.codebase.chunker import build_chunks
 from voxcode.codebase.graph import rust_analyzer
 from voxcode.codebase.graph.precise import build_call_edges
 from voxcode.codebase.graph.rust_graph import RustResolver, module_of
 from voxcode.config.settings import settings
-from voxcode.execution.testing import docker_sandbox
-from voxcode.execution.testing.test_runner import (
+from voxcode.execution import docker_sandbox
+from voxcode.execution.test_runner import (
     detect_test_command,
     failure_files,
     run_tests,

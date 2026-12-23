@@ -52,7 +52,7 @@ def test_bm25_parity():
 
 
 def test_retriever_same_results_with_and_without_native(monkeypatch):
-    from voxcode.codebase.chunker.chunker import build_chunks
+    from voxcode.codebase.chunker import build_chunks
     from voxcode.retrieval.bm25.bm25_retriever import BM25Retriever
 
     chunks = [

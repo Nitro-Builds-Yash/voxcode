@@ -1,5 +1,5 @@
 from voxcode.voice.commands import parse_command
-from voxcode.voice.emotion.emotion_analyzer import EmotionAnalyzer
+from voxcode.voice.emotion import EmotionAnalyzer
 
 
 def test_voice_commands():

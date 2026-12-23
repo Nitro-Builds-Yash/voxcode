@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 
 logger = logging.getLogger(__name__)
 

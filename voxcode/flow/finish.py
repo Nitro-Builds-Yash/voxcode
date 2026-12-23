@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 
 from voxcode.config.settings import settings
-from voxcode.execution.testing.test_runner import run_tests
+from voxcode.execution.test_runner import run_tests
 from voxcode.flow.workspace import _GIT_ENV, GitWorktree
 
 OPTIONS = ("merge", "pr", "keep")

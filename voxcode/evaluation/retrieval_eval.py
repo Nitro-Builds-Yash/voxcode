@@ -17,7 +17,7 @@ import numpy as np
 
 from voxcode.codebase.indexer.indexer import RepositoryIndexer
 from voxcode.core.model_registry import ModelRegistry
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 from voxcode.retrieval.bm25.bm25_retriever import to_result
 from voxcode.retrieval.hybrid.hybrid_retriever import HybridRetriever
 

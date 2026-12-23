@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
-from voxcode.execution.diff.diff_utils import UnsafeDiffError, touched_paths
+from voxcode.execution.diff_utils import UnsafeDiffError, touched_paths
 
 _PLACEHOLDER = re.compile(
     r"\b(TODO|TBD|FIXME|XXX)\b|\betc\.?(?=\W|$)|\band so on\b|\bsimilar to\b|\bas needed\b"

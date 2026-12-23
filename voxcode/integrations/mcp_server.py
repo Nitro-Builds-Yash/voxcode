@@ -119,7 +119,7 @@ def build_server() -> MCPServer:
         """Apply a unified diff to the working tree (the last one can be undone
         with `undo_last_patch`). Only call after the user approved the diff."""
         from voxcode.api import services
-        from voxcode.execution.patch import patch_service
+        from voxcode.execution import patch_service
 
         repo, _, _ = _context(repository_path)
         files = patch_service.apply(repo, diff)
@@ -130,7 +130,7 @@ def build_server() -> MCPServer:
     def undo_last_patch(repository_path: str | None = None) -> dict[str, Any]:
         """Revert the last patch applied through VoxCode."""
         from voxcode.api import services
-        from voxcode.execution.patch import patch_service
+        from voxcode.execution import patch_service
 
         repo, _, _ = _context(repository_path)
         files = patch_service.undo_last(repo)

@@ -3,7 +3,7 @@
 import numpy as np
 
 from voxcode.config.settings import settings
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 from voxcode.retrieval.semantic.local_lsa import (
     LocalSemanticModel,
     LocalSemanticRetriever,

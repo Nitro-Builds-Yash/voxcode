@@ -238,7 +238,7 @@ class VoiceListener:
                         continue
                     segment = segmenter.feed(frame)
                     if segment and segment.kind == "start":
-                        from voxcode.voice.tts.tts_service import tts_service
+                        from voxcode.voice.tts import tts_service
 
                         tts_service.stop()  # barge-in
                         self.publish({"type": "speech_start"})

@@ -212,8 +212,8 @@ def apply_run(run_id: str) -> dict:
     """Apply the crew's final patch to the working tree (the run's request becomes ranker feedback)."""
     from voxcode.api import services
     from voxcode.core.repository import repository_key
-    from voxcode.execution.diff.diff_utils import UnsafeDiffError
-    from voxcode.execution.patch import patch_service
+    from voxcode.execution import patch_service
+    from voxcode.execution.diff_utils import UnsafeDiffError
     from voxcode.learning import feedback
 
     data = trace_store.get(run_id)

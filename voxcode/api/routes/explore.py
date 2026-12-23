@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from voxcode.api.pages import page
 from voxcode.core.repository import RepositoryPathError, resolve_repository_path
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 from voxcode.retrieval.bm25.tokenizer import tokenize
 
 pages = APIRouter(include_in_schema=False)

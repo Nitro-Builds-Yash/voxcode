@@ -13,7 +13,7 @@ from voxcode.codebase.graph.code_graph import CodeGraph
 from voxcode.codebase.indexer.index_store import RepositoryIndex
 from voxcode.config.settings import settings
 from voxcode.learning.features import CandidateLists, featurize
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 from voxcode.retrieval.bm25.bm25_retriever import BM25Retriever, to_result
 from voxcode.retrieval.hybrid.fusion import reciprocal_rank_fusion
 from voxcode.retrieval.semantic.local_lsa import LocalSemanticRetriever

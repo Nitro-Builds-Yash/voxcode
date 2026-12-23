@@ -13,7 +13,7 @@ import pytest
 from tests.conftest import ScriptedProvider
 from voxcode.config.settings import settings
 from voxcode.crew.trace import Trace
-from voxcode.execution.patch import patch_service
+from voxcode.execution import patch_service
 from voxcode.flow.engine import Flow
 
 pytestmark = pytest.mark.integration

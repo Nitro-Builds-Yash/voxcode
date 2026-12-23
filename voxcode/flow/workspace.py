@@ -9,8 +9,8 @@ import tempfile
 from pathlib import Path
 
 from voxcode.codebase.indexer.scanner import IGNORED_DIRS
-from voxcode.execution.diff.diff_utils import normalize_diff
-from voxcode.execution.testing.test_runner import _LINKED, TestReport, _copy_repo, run_tests
+from voxcode.execution.diff_utils import normalize_diff
+from voxcode.execution.test_runner import _LINKED, TestReport, _copy_repo, run_tests
 
 _GIT_ENV = {
     "GIT_AUTHOR_NAME": "voxcode-flow",

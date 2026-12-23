@@ -244,7 +244,7 @@ def test_answers_carry_quality_routing_and_cache_flags(client, sample_repo):
 
 def test_speak_reports_a_missing_tts_engine(client, monkeypatch):
     """Regression: /voice/speak answered "ok" and stayed silent when no engine was installed."""
-    from voxcode.voice.tts.tts_service import tts_service
+    from voxcode.voice.tts import tts_service
 
     monkeypatch.setattr(tts_service, "available", lambda: False)
     reply = client.post("/voice/speak", json={"text": "hello", "play": True})
