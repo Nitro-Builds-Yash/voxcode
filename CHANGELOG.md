@@ -2,6 +2,12 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.11.4] Docker image
+
+### Changed
+- The Docker workflow uses current `checkout`, `buildx`, `login`, `metadata` and `build-push` actions, and the image label matches the repository description.
+- The image is built on Python 3.12, the newest version CI tests.
+
 ## [0.11.3] Windows and version fixes
 
 ### Fixed
