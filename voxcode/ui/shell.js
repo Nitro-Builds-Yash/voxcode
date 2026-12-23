@@ -72,7 +72,7 @@
     document.addEventListener('vx-theme', (e) => { nav.querySelector('#vx-theme').innerHTML = `${svg(e.detail === 'dark' ? 'sun' : 'moon')}<span class="tip">Theme</span>`; });
   }
 
-  // ---------------------------------------------------------------- palette
+  // Palette
   const palette = (() => {
     let bg, input, list, items = [], sel = 0, recent = null;
     function build() {
