@@ -25,7 +25,7 @@ mod python {
 
     #[pyfunction(name = "tokenize_many")]
     fn tokenize_texts(py: Python<'_>, texts: Vec<String>) -> Vec<Vec<String>> {
-        py.allow_threads(|| tokenizer::tokenize_many(&texts))
+        py.detach(|| tokenizer::tokenize_many(&texts))
     }
 
     /// BM25 index over texts (tokenized in parallel) or pre-tokenized documents.
@@ -39,13 +39,13 @@ mod python {
         #[new]
         fn new(py: Python<'_>, corpus: Vec<Vec<String>>) -> Self {
             Bm25Index {
-                inner: py.allow_threads(|| bm25::Bm25::new(&corpus)),
+                inner: py.detach(|| bm25::Bm25::new(&corpus)),
             }
         }
 
         #[staticmethod]
         fn from_texts(py: Python<'_>, texts: Vec<String>) -> Self {
-            let inner = py.allow_threads(|| {
+            let inner = py.detach(|| {
                 let docs: Vec<Vec<String>> = tokenizer::tokenize_many(&texts)
                     .into_iter()
                     .map(|d| {
@@ -92,12 +92,12 @@ mod python {
             extensions,
             max_file_bytes,
         };
-        py.allow_threads(|| scan::scan(&root, &rules))
+        py.detach(|| scan::scan(&root, &rules))
     }
 
     #[pyfunction(name = "redact")]
     fn redact_text(py: Python<'_>, text: String) -> (String, usize) {
-        py.allow_threads(|| crate::redact::redact(&text))
+        py.detach(|| crate::redact::redact(&text))
     }
 
     fn floats(bytes: &[u8]) -> Vec<f32> {

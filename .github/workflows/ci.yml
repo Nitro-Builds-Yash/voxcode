@@ -104,3 +104,9 @@ jobs:
           cache-dependency-path: vscode-extension/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run compile
+      # Package with the same pinned vsce the release uses, so problems that only show up at
+      # release time (e.g. @types/vscode newer than engines.vscode) fail here instead
+      - name: Package the extension (release dry run)
+        run: |
+          npm ci --ignore-scripts --prefix ../.github/release-tools
+          ../.github/release-tools/node_modules/.bin/vsce package -o /tmp/voxcode.vsix

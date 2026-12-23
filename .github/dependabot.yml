@@ -16,3 +16,8 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # Must not be newer than engines.vscode in vscode-extension/package.json, or vsce refuses
+      # to package the extension. Raise both together, deliberately, when dropping old VS Code.
+      - dependency-name: "@types/vscode"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

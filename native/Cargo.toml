@@ -2,7 +2,7 @@
 name = "voxcode-native"
 version = "0.6.0"
 edition = "2021"
-rust-version = "1.74"
+rust-version = "1.83"
 description = "Rust acceleration for VoxCode: tokenizer, BM25, repository scanner, secret redaction, VAD"
 license = "MIT"
 publish = false
@@ -16,7 +16,7 @@ default = []
 python = ["dep:pyo3"]
 
 [dependencies]
-pyo3 = { version = "0.25", features = ["abi3-py310", "extension-module"], optional = true }
+pyo3 = { version = "0.29", features = ["abi3-py310", "extension-module"], optional = true }
 rayon = "1.10"
 regex = "1.11"
 
