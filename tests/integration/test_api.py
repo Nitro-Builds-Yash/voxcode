@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -148,7 +150,36 @@ def test_api_token(client, monkeypatch):
     assert client.get("/config/").status_code == 401
     assert client.get("/config/", headers={"X-VoxCode-Token": "s3cret"}).status_code == 200
     assert client.get("/health").status_code == 200
-    assert "s3cret" in client.get("/").text  # injected for the same-origin UI
+
+
+def test_api_token_with_non_ascii_value_is_a_401_not_a_500(client, monkeypatch):
+    monkeypatch.setattr(settings, "API_TOKEN", "s3cret")
+    assert (
+        client.get("/config/", headers={"X-VoxCode-Token": "caf\u00e9".encode("latin-1")}).status_code == 401
+    )
+    assert (
+        client.get("/config/", headers={"X-VoxCode-Token": "\u00ff\u00fe".encode("latin-1")}).status_code
+        == 401
+    )
+
+
+def test_pages_need_the_token_and_only_then_carry_it(client, monkeypatch):
+    monkeypatch.setattr(settings, "API_TOKEN", "s3cret")
+    for page in ("/", "/flow", "/crew", "/review", "/search", "/map", "/review/abc123abc123"):
+        denied = client.get(page)
+        assert denied.status_code == 401 and "s3cret" not in denied.text, page
+    assert client.get("/", params={"token": "wrong"}, follow_redirects=False).status_code == 401
+
+    opened = client.get("/flow", params={"token": "s3cret", "keep": "1"}, follow_redirects=False)
+    assert opened.status_code == 303 and opened.headers["location"] == "/flow?keep=1"
+    cookie = opened.headers["set-cookie"]
+    assert "HttpOnly" in cookie and "SameSite=Strict" in cookie
+
+    client.cookies.set("voxcode_token", "s3cret")  # what the browser now sends
+    page = client.get("/flow")
+    assert page.status_code == 200 and 'window.VOXCODE_TOKEN = "s3cret"' in page.text
+    assert client.get("/config/").status_code == 401  # the cookie never opens the API
+    client.cookies.clear()
 
 
 def test_rust_repository_end_to_end(client, rust_repo, monkeypatch):
@@ -243,3 +274,10 @@ def test_allowed_hosts_setting(client, monkeypatch):
     assert client.get("/health", headers={"Host": "other.lan:8000"}).status_code == 421
     monkeypatch.setattr(settings, "ALLOWED_HOSTS", "*")
     assert client.get("/health", headers={"Host": "other.lan:8000"}).status_code == 200
+
+
+def test_shell_reads_the_token_when_it_sends_a_request():
+    # The server injects window.VOXCODE_TOKEN just before </head>, after shell.js has already run.
+    shell = (Path(__file__).resolve().parents[2] / "voxcode" / "ui" / "shell.js").read_text(encoding="utf-8")
+    assert "const TOKEN = window.VOXCODE_TOKEN" not in shell
+    assert "const token = () => window.VOXCODE_TOKEN" in shell

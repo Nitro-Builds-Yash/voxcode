@@ -35,6 +35,12 @@ let pending: PendingEdit | undefined;
 const previews = new Map<string, string>();
 const PREVIEW_SCHEME = 'voxcode-preview';
 
+/** A page on the server; with an API token set, the first load needs `?token=` (it then sets a cookie). */
+function pageUrl(path: string): string {
+    const { backendUrl, apiToken } = config();
+    return `${backendUrl}${path}${apiToken ? `?token=${encodeURIComponent(apiToken)}` : ''}`;
+}
+
 function config() {
     const c = vscode.workspace.getConfiguration('voiceCoding');
     return {
@@ -576,7 +582,7 @@ async function planInBrowser() {
             { location: vscode.ProgressLocation.Notification, title: 'VoxCode is planning…' },
             () => api<{ id: string; url: string }>('/reviews/plan', { query, repository_path: repo, run_tests: config().runTestsOnEdit })
         );
-        await vscode.env.openExternal(vscode.Uri.parse(`${config().backendUrl}${review.url}`));
+        await vscode.env.openExternal(vscode.Uri.parse(pageUrl(review.url)));
     } catch (err: any) {
         vscode.window.showErrorMessage(`Planning failed: ${err.message}`);
     }
@@ -695,7 +701,7 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand('voiceCoding.reviewPatch', () => showPendingFile(0)),
         vscode.commands.registerCommand('voiceCoding.planInBrowser', planInBrowser),
         vscode.commands.registerCommand('voiceCoding.openReviews', () =>
-            vscode.env.openExternal(vscode.Uri.parse(`${config().backendUrl}/review`))
+            vscode.env.openExternal(vscode.Uri.parse(pageUrl('/review')))
         ),
         vscode.commands.registerCommand('voiceCoding.toggleHandsFree', toggleHandsFree),
         vscode.commands.registerCommand('voiceCoding.rejectPatch', rejectEdit),

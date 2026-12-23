@@ -1,7 +1,8 @@
 /* VoxCode app shell: navigation rail, command palette (Ctrl/Cmd+K), theme, shared helpers. */
 (function () {
   'use strict';
-  const TOKEN = window.VOXCODE_TOKEN || '';
+  // Read per request: the server injects window.VOXCODE_TOKEN after this script has loaded.
+  const token = () => window.VOXCODE_TOKEN || '';
   const store = {
     get(k, d = '') { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
@@ -14,7 +15,7 @@
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   async function api(path, options = {}) {
-    const res = await fetch(path, { ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(TOKEN ? { 'X-VoxCode-Token': TOKEN } : {}), ...(options.headers || {}) } });
+    const res = await fetch(path, { ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(token() ? { 'X-VoxCode-Token': token() } : {}), ...(options.headers || {}) } });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
     return res.json();
   }
