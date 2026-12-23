@@ -2,6 +2,16 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.11.5] API token fixes
+
+### Security
+- With `API_TOKEN` set, the web pages were served to anyone who could reach the port and had the token written into them, so the token protected nothing against another machine or user. Pages now need the token as well: open `/?token=...` once and a `SameSite=Strict` cookie, accepted for pages only, lets later loads through. `voxcode review` and the VS Code extension add the token when they open a page.
+- A token containing non-ASCII characters returned a 500 instead of a 401, and headers with non-UTF-8 bytes could raise before the checks ran.
+- The server warns at startup when it listens on a non-loopback address with no `API_TOKEN`, or when the token isn't ASCII.
+
+### Fixed
+- With `API_TOKEN` set, every request from the web UI went out without the token (the shared script read it before the server injected it), so every call returned 401. It is now read per request.
+
 ## [0.11.4] Docker image
 
 ### Changed

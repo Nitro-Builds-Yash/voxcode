@@ -52,6 +52,16 @@ def _warm_up() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     ensure_storage_dirs()
+    if settings.API_TOKEN and not settings.API_TOKEN.isascii():
+        logger.warning(
+            "API_TOKEN contains non-ASCII characters; HTTP clients disagree on how to send them. Use ASCII."
+        )
+    if not settings.API_TOKEN and settings.HOST not in ("127.0.0.1", "localhost", "::1"):
+        logger.warning(
+            "Listening on %s with no API_TOKEN: anyone who can reach this port can index, read and patch "
+            "the repositories this server can see. Set API_TOKEN, or bind to 127.0.0.1.",
+            settings.HOST,
+        )
     if settings.INTENT_MODEL:  # cheap; trains once per install, then loads from cache
         from voxcode.agent.planner.intent_model import default_model
 

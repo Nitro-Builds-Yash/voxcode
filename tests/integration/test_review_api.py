@@ -94,10 +94,12 @@ def test_agent_sessions_revise_the_same_review(client):
     assert other["id"] != first["id"]
 
 
-def test_review_pages_are_public_but_the_api_is_not(client, monkeypatch):
+def test_review_pages_and_api_both_need_the_token(client, monkeypatch):
     monkeypatch.setattr(settings, "API_TOKEN", "secret")
-    assert client.get("/review").status_code == 200 and client.get("/review/abc123abc123").status_code == 200
+    assert client.get("/review").status_code == 401 and client.get("/review/abc123abc123").status_code == 401
+    client.cookies.set("voxcode_token", "secret")
     assert 'window.VOXCODE_TOKEN = "secret"' in client.get("/review").text
+    client.cookies.clear()
     assert client.get("/reviews").status_code == 401
     assert client.get("/reviews", headers={"X-VoxCode-Token": "secret"}).status_code == 200
 

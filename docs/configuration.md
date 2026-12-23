@@ -63,7 +63,7 @@ Every setting can be set as an environment variable or in a `.env` file in the f
 | Setting | Default | |
 |---|---|---|
 | `HOST` / `PORT` | `127.0.0.1` / `8000` | Keep `127.0.0.1` unless you also set `API_TOKEN`. |
-| `API_TOKEN` | – | Require `X-VoxCode-Token` on every request. |
+| `API_TOKEN` | – | Require `X-VoxCode-Token` on API calls. The web pages need it too: open `/?token=...` once and a browser cookie (SameSite=Strict, pages only) keeps you in. Use an ASCII value. Set it whenever `HOST` is not `127.0.0.1`. |
 | `ALLOWED_REPO_ROOTS` | – | Comma-separated folders that may be indexed or edited. |
 | `ALLOWED_ORIGINS` | – | Extra browser origins allowed to call the API. |
 | `PRELOAD_MODELS` | `true` | Load models in the background at startup. |

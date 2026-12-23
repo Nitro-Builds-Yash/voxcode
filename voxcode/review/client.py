@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import webbrowser
+from urllib.parse import urlencode
 
 import httpx
 
@@ -69,7 +70,9 @@ def open_page(url: str) -> None:
     if remote_session() or os.environ.get("VOXCODE_NO_BROWSER"):
         print(f"VoxCode review: {url}", file=sys.stderr)
         return
-    if not webbrowser.open(url):
+    # With API_TOKEN set the page needs `?token=`; it is added only for the browser, never printed.
+    target = f"{url}?{urlencode({'token': settings.API_TOKEN})}" if settings.API_TOKEN else url
+    if not webbrowser.open(target):
         print(f"VoxCode review: {url}", file=sys.stderr)
 
 

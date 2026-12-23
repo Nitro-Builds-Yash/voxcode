@@ -7,20 +7,26 @@
   requests to http://localhost:8000. Requests carrying an Origin header that
   is neither the server's own origin nor in ALLOWED_ORIGINS are rejected.
   Clients without a browser (VS Code extension, curl) send no Origin.
-* API_TOKEN: when set, every request must carry `X-VoxCode-Token`
-  (WebSockets may use `?token=`).
+* API_TOKEN: when set, every request except /health and static files must
+  carry `X-VoxCode-Token` (WebSockets may use `?token=`). The web pages embed
+  the token for their own scripts, so they are protected too: open one as
+  `/?token=...` once and a SameSite=Strict cookie lets later page loads
+  through. The cookie is only accepted for pages, never for API calls.
 """
 
 from __future__ import annotations
 
 import hmac
 import json
-from urllib.parse import parse_qs
+from http.cookies import SimpleCookie
+from urllib.parse import parse_qs, quote, unquote, urlencode
 
 from voxcode.config.settings import settings
 
-_PUBLIC_PATHS = ("/health", "/static/", "/favicon.ico", "/review/", "/crew/", "/flow/")
-_PUBLIC_EXACT = {"/", "/review", "/crew", "/flow", "/search", "/map"}
+_OPEN_PATHS = ("/health", "/static/", "/favicon.ico")
+_PAGE_PREFIXES = ("/review/", "/crew/", "/flow/")
+_PAGE_EXACT = {"/", "/review", "/crew", "/flow", "/search", "/map"}
+_COOKIE = "voxcode_token"
 
 
 class LocalSecurityMiddleware:
@@ -31,7 +37,8 @@ class LocalSecurityMiddleware:
         if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
 
-        headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+        # ASGI header values are bytes in latin-1; decoding as UTF-8 would raise on odd input.
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
         path = scope.get("path", "")
 
         if not _host_allowed(headers.get("host", "")):
@@ -43,14 +50,62 @@ class LocalSecurityMiddleware:
         if origin and not _origin_allowed(origin, headers.get("host", ""), scope):
             return await _deny(scope, receive, send, 403, f"Origin {origin} is not allowed")
 
-        if settings.API_TOKEN and not (path in _PUBLIC_EXACT or path.startswith(_PUBLIC_PATHS)):
-            token = headers.get("x-voxcode-token", "")
-            if not token and scope["type"] == "websocket":
-                token = parse_qs(scope.get("query_string", b"").decode()).get("token", [""])[0]
-            if not hmac.compare_digest(token, settings.API_TOKEN):
+        if settings.API_TOKEN and not path.startswith(_OPEN_PATHS):
+            is_page = scope["type"] == "http" and (path in _PAGE_EXACT or path.startswith(_PAGE_PREFIXES))
+            query = parse_qs(scope.get("query_string", b"").decode("latin-1"))
+            query_token = query.get("token", [""])[0]
+            websocket = scope["type"] == "websocket"
+            if (
+                _token_ok(headers.get("x-voxcode-token", ""))
+                or (websocket and _token_ok(query_token))
+                or (is_page and _token_ok(_cookie(headers.get("cookie", ""))))
+            ):
+                pass
+            elif is_page and scope["method"] == "GET" and _token_ok(query_token):
+                return await _set_cookie_and_redirect(scope, receive, send, path, query)
+            elif is_page:
+                return await _deny(
+                    scope, receive, send, 401, "Open this page as /?token=<API_TOKEN> (see API_TOKEN)"
+                )
+            else:
                 return await _deny(scope, receive, send, 401, "Missing or invalid X-VoxCode-Token")
 
         return await self.app(scope, receive, send)
+
+
+def _token_ok(supplied: str) -> bool:
+    # Compare bytes: compare_digest raises TypeError on non-ASCII str, which would turn a bad token into a 500.
+    return bool(supplied) and hmac.compare_digest(supplied.encode(), settings.API_TOKEN.encode())
+
+
+def _cookie(header: str) -> str:
+    try:
+        jar = SimpleCookie()
+        jar.load(header)
+    except Exception:  # malformed Cookie header
+        return ""
+    morsel = jar.get(_COOKIE)
+    return unquote(morsel.value) if morsel else ""
+
+
+async def _set_cookie_and_redirect(scope, receive, send, path: str, query: dict) -> None:
+    rest = [(k, v) for k, vs in query.items() if k != "token" for v in vs]
+    location = path + (f"?{urlencode(rest)}" if rest else "")
+    secure = "; Secure" if scope.get("scheme") == "https" else ""
+    cookie = f"{_COOKIE}={quote(settings.API_TOKEN, safe='')}; Path=/; HttpOnly; SameSite=Strict{secure}"
+    await send(
+        {
+            "type": "http.response.start",
+            "status": 303,
+            "headers": [
+                (b"location", location.encode("latin-1", "ignore")),
+                (b"set-cookie", cookie.encode("latin-1")),
+                (b"cache-control", b"no-store"),
+                (b"content-length", b"0"),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": b""})
 
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
