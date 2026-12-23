@@ -52,6 +52,7 @@ tmp/
 
 # VS Code extension build output
 vscode-extension/node_modules/
+.github/release-tools/node_modules/
 vscode-extension/out/
 *.vsix
 native/target/

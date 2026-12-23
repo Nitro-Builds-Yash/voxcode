@@ -1,0 +1,18 @@
+# Opens a pull request when a pinned GitHub Action or an npm package has a new version,
+# so the commit SHAs in the workflows and the lockfiles don't go stale.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directories: [/vscode-extension, /.github/release-tools]
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns: ["*"]

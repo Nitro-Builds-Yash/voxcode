@@ -2,6 +2,17 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.11.6] Release and CI hardening
+
+### Security
+- The release workflow ran `npx --yes @vscode/vsce` and `npx --yes ovsx` while the Marketplace and Open VSX tokens were in the job's environment, so whatever version of those packages was newest on release day would have run with the tokens. They are now installed from a lockfile (`.github/release-tools`, exact versions, integrity hashes, `--ignore-scripts`), and each token is given only to the step that publishes with it.
+- Every GitHub Action is pinned to a commit SHA (the tag is kept in a comment) instead of a tag that can be moved.
+- `ci.yml` and `release.yml` set `permissions: contents: read` at the top, and the Anthropic key in the `answer-quality` job goes to the eval step only, not to the dependency install.
+- `npm ci` runs with `--ignore-scripts` in CI and release.
+
+### Added
+- `.github/dependabot.yml` opens a monthly pull request for new Action SHAs and npm updates, so the pins don't go stale. Delete it if you'd rather update by hand.
+
 ## [0.11.5] API token fixes
 
 ### Security

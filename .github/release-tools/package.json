@@ -1,0 +1,9 @@
+{
+  "name": "voxcode-release-tools",
+  "private": true,
+  "description": "Pinned tools the release workflow runs with publishing tokens in the environment. Installed with `npm ci --ignore-scripts` from the lockfile, never fetched with `npx` at release time.",
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1",
+    "ovsx": "1.5.0"
+  }
+}
