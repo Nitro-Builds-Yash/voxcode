@@ -2,6 +2,28 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.12.0] Module layout
+
+### Changed
+- Packages that held a single module of the same name are now plain modules, and the two data classes share one module. Behaviour is unchanged, but import paths moved, so code that imports VoxCode modules directly needs the new names:
+
+  | Before | After |
+  | --- | --- |
+  | `voxcode.models.code_chunk`, `voxcode.models.retrieval_result` | `voxcode.models` |
+  | `voxcode.agent.coder.coder` | `voxcode.agent.coder` |
+  | `voxcode.agent.reviewer.reviewer` | `voxcode.agent.reviewer` |
+  | `voxcode.codebase.chunker.chunker` | `voxcode.codebase.chunker` |
+  | `voxcode.codebase.watcher.watcher` | `voxcode.codebase.watcher` |
+  | `voxcode.execution.diff.diff_utils` | `voxcode.execution.diff_utils` |
+  | `voxcode.execution.patch.patch_service` | `voxcode.execution.patch_service` |
+  | `voxcode.execution.testing.test_runner`, `.docker_sandbox` | `voxcode.execution.test_runner`, `.docker_sandbox` |
+  | `voxcode.retrieval.rerank.reranker` | `voxcode.retrieval.reranker` |
+  | `voxcode.voice.stt.whisper_service` | `voxcode.voice.stt` |
+  | `voxcode.voice.tts.tts_service` | `voxcode.voice.tts` |
+  | `voxcode.voice.emotion.emotion_analyzer` | `voxcode.voice.emotion` |
+
+- The retrieval benchmark's expected file paths follow the moved files. Its scores shift slightly because it searches this repository's own source.
+
 ## [0.11.7] Dependency updates
 
 ### Changed

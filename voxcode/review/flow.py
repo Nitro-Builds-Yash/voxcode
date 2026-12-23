@@ -111,7 +111,7 @@ def _implement(
 def _apply(store: ReviewStore, review: Review) -> None:
     from voxcode.api import services
     from voxcode.core.repository import repository_key
-    from voxcode.execution.patch import patch_service
+    from voxcode.execution import patch_service
     from voxcode.learning import feedback
 
     repo = Path(review.meta["repository_path"])

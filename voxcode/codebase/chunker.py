@@ -19,7 +19,7 @@ import uuid
 
 from voxcode.codebase.parser.languages import CODE_LANGUAGES
 from voxcode.codebase.parser.symbols import Symbol, extract_symbols
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 
 CLASS_HEADER_MAX_LINES = 40
 

@@ -7,7 +7,7 @@ from collections import OrderedDict
 from voxcode.config.settings import settings
 from voxcode.generation.context.context_result import ContextResult
 from voxcode.generation.context.context_window import ContextWindow
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 
 
 def number_lines(content: str, first_line: int) -> str:

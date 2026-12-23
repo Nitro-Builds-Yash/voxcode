@@ -6,8 +6,7 @@ import math
 
 import numpy as np
 
-from voxcode.models.code_chunk import CodeChunk
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import CodeChunk, RetrievalResult
 from voxcode.native import native
 from voxcode.retrieval.bm25.tokenizer import tokenize
 

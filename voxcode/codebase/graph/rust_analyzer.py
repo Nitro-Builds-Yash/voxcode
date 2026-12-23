@@ -25,7 +25,7 @@ from queue import Empty, Queue
 from urllib.parse import unquote, urlparse
 
 from voxcode.config.settings import settings
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 
 logger = logging.getLogger(__name__)
 

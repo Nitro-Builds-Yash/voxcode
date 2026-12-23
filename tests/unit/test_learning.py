@@ -15,8 +15,7 @@ from voxcode.generation import grounding
 from voxcode.learning import feedback, training
 from voxcode.learning.features import FEATURE_NAMES
 from voxcode.learning.ranker import LinearRanker, QueryGroup, ranking_metrics
-from voxcode.models.code_chunk import CodeChunk
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import CodeChunk, RetrievalResult
 
 
 def test_pairwise_ranker_learns_the_useful_feature(tmp_path):

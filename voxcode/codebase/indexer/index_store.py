@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from voxcode.codebase.git_history import Commit
 from voxcode.config.paths import INDEXES_DIR
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 
 logger = logging.getLogger(__name__)
 

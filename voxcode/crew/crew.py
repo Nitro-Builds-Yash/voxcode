@@ -220,7 +220,7 @@ class Crew:
         return {"answer": answer, "quality": quality.to_dict()}
 
     def change(self, plan: dict[str, Any], findings: list[dict]) -> dict:
-        from voxcode.execution.testing.test_runner import failure_files, run_tests_with_patch
+        from voxcode.execution.test_runner import failure_files, run_tests_with_patch
 
         notes = self._notes(findings)
         plan_text = plan["goal"] + ("\n" + "\n".join(f"- {s}" for s in plan["plan"]) if plan["plan"] else "")

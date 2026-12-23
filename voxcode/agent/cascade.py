@@ -13,7 +13,7 @@ import math
 import re
 from dataclasses import asdict, dataclass
 
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 
 _OPEN_ENDED = re.compile(
     r"\b(why|design|architecture|trade-?offs?|compare|difference|pros|cons|should|best way|refactor|"

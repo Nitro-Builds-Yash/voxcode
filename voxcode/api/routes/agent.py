@@ -18,13 +18,13 @@ from voxcode.agent.runtime import RepositoryNotIndexedError
 from voxcode.api import services
 from voxcode.config.settings import settings
 from voxcode.core.repository import RepositoryPathError, resolve_repository_path
-from voxcode.execution.diff.diff_utils import UnsafeDiffError
-from voxcode.execution.patch import patch_service
-from voxcode.execution.testing.test_runner import run_tests
+from voxcode.execution import patch_service
+from voxcode.execution.diff_utils import UnsafeDiffError
+from voxcode.execution.test_runner import run_tests
 from voxcode.generation.providers import ProviderError
 from voxcode.integrations.github import GitError, commit_on_branch
 from voxcode.monitoring.registry import collect_timings
-from voxcode.voice.tts.tts_service import tts_service
+from voxcode.voice.tts import tts_service
 
 logger = logging.getLogger(__name__)
 

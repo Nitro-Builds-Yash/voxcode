@@ -1,3 +1,5 @@
+"""Data classes shared across indexing, retrieval and the agents."""
+
 from pydantic import BaseModel, Field
 
 
@@ -22,3 +24,19 @@ class CodeChunk(BaseModel):
         return (
             f"{self.language} {self.chunk_type} {self.symbol_name} in {self.file_path}{about}\n{self.content}"
         )
+
+
+class RetrievalResult(BaseModel):
+    """A chunk returned by search, with the scores that ranked it."""
+
+    chunk_id: str
+    file_path: str
+    symbol_name: str
+    content: str
+    start_line: int = 1
+    end_line: int = 1
+    language: str = ""
+    chunk_type: str = ""
+    score: float = 0.0
+    rerank_score: float | None = None
+    source: str = "hybrid"  # bm25 | semantic | hybrid | graph

@@ -82,7 +82,7 @@ class ModelRegistry:
     def get_reranker(self):
         if not settings.RERANK_ENABLED:
             return None
-        from voxcode.retrieval.rerank.reranker import CrossEncoderReranker
+        from voxcode.retrieval.reranker import CrossEncoderReranker
 
         return self._load(
             f"reranker:{settings.RERANK_MODEL}",
@@ -90,7 +90,7 @@ class ModelRegistry:
         )
 
     def get_stt(self):
-        from voxcode.voice.stt.whisper_service import WhisperSTTService
+        from voxcode.voice.stt import WhisperSTTService
 
         return self._load(f"whisper:{settings.WHISPER_MODEL}", WhisperSTTService)
 

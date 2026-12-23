@@ -36,7 +36,7 @@ def test_index_returns_before_the_call_graph_and_fills_it_in(isolated_storage, s
 
 def test_edges_survive_for_unchanged_files():
     from voxcode.codebase.indexer.indexer import _surviving_edges
-    from voxcode.models.code_chunk import CodeChunk
+    from voxcode.models import CodeChunk
 
     def chunk(cid, path):
         return CodeChunk(chunk_id=cid, file_path=path, language="python", chunk_type="function",

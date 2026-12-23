@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 
 from voxcode.config.settings import settings
-from voxcode.execution.diff.diff_utils import normalize_diff, touched_paths
+from voxcode.execution.diff_utils import normalize_diff, touched_paths
 
 
 class GitError(RuntimeError):

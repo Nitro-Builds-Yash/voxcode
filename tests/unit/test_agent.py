@@ -7,7 +7,7 @@ from voxcode.agent.memory.memory_manager import MemoryManager
 from voxcode.agent.memory.stores import InMemoryStore
 from voxcode.agent.planner.execution_plan import TaskType
 from voxcode.agent.planner.task_classifier import TaskClassifier
-from voxcode.agent.reviewer.reviewer import parse_review
+from voxcode.agent.reviewer import parse_review
 from voxcode.agent.runtime import RuntimeCache
 from voxcode.agent.tool_agent import ToolAgent
 from voxcode.codebase.indexer.index_store import IndexStore

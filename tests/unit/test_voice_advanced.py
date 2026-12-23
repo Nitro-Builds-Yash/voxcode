@@ -1,9 +1,9 @@
 import numpy as np
 
-from voxcode.voice.emotion.emotion_analyzer import EmotionAnalyzer, analyze_with_audio
+from voxcode.voice.emotion import EmotionAnalyzer, analyze_with_audio
 from voxcode.voice.listener import FRAME, SAMPLE_RATE, UtteranceSegmenter
 from voxcode.voice.prosody import acoustic_state, extract_features
-from voxcode.voice.tts.tts_service import TTSService
+from voxcode.voice.tts import TTSService
 
 
 def tone(seconds, amplitude, hz=180.0, sweep=0.0):

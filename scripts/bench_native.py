@@ -25,7 +25,7 @@ def timed(fn, repeat: int = 5) -> float:
 
 
 def main() -> None:
-    from voxcode.codebase.chunker.chunker import build_chunks
+    from voxcode.codebase.chunker import build_chunks
     from voxcode.codebase.indexer.scanner import scan_repository
     from voxcode.codebase.parser.languages import detect_language
     from voxcode.core.redaction import redact

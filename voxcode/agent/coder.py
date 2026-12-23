@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from voxcode.execution.diff.diff_utils import extract_diff
+from voxcode.execution.diff_utils import extract_diff
 from voxcode.generation.context.context_result import ContextResult
 from voxcode.generation.prompts.prompt_builder import PromptBuilder
 from voxcode.generation.prompts.system_prompts import CODER_RULES

@@ -15,7 +15,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from voxcode.models.code_chunk import CodeChunk
+from voxcode.models import CodeChunk
 
 logger = logging.getLogger(__name__)
 

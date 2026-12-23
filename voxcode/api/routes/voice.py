@@ -16,7 +16,7 @@ from voxcode.api import services
 from voxcode.voice.commands import parse_command
 from voxcode.voice.listener import VoiceListener
 from voxcode.voice.recorder import RecorderError, recorder
-from voxcode.voice.tts.tts_service import tts_service
+from voxcode.voice.tts import tts_service
 
 logger = logging.getLogger(__name__)
 

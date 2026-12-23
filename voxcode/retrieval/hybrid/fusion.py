@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from voxcode.models.retrieval_result import RetrievalResult
+from voxcode.models import RetrievalResult
 
 
 def reciprocal_rank_fusion(result_lists: list[list[RetrievalResult]], k: int = 60) -> list[RetrievalResult]:

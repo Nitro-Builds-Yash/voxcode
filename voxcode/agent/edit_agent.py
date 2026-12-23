@@ -11,16 +11,16 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from voxcode.agent.agent_request import AgentRequest
-from voxcode.agent.coder.coder import Coder
+from voxcode.agent.coder import Coder
 from voxcode.agent.memory.memory_manager import MemoryManager
 from voxcode.agent.planner.edit_planner import draft_plan
-from voxcode.agent.reviewer.reviewer import Reviewer
+from voxcode.agent.reviewer import Reviewer
 from voxcode.agent.runtime import RuntimeCache, runtime_cache
 from voxcode.config.settings import settings
 from voxcode.core.model_registry import ModelRegistry
-from voxcode.execution.diff.diff_utils import UnsafeDiffError, touched_paths
-from voxcode.execution.patch import patch_service
-from voxcode.execution.testing.test_runner import failure_files, run_tests_with_patch
+from voxcode.execution import patch_service
+from voxcode.execution.diff_utils import UnsafeDiffError, touched_paths
+from voxcode.execution.test_runner import failure_files, run_tests_with_patch
 from voxcode.generation.context.context_builder import ContextBuilder, number_lines
 from voxcode.monitoring import Metrics
 

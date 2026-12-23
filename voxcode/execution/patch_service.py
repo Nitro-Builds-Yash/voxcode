@@ -13,7 +13,7 @@ from pathlib import Path
 
 from voxcode.config.paths import CACHE_DIR
 from voxcode.core.repository import repository_key
-from voxcode.execution.diff.diff_utils import files_in_diff, normalize_diff, touched_paths
+from voxcode.execution.diff_utils import files_in_diff, normalize_diff, touched_paths
 
 _GIT_APPLY = ["git", "apply", "--recount", "--whitespace=nowarn"]
 

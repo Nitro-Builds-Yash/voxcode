@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from voxcode.crew.trace import Trace
-from voxcode.execution.testing.test_runner import run_tests
+from voxcode.execution.test_runner import run_tests
 from voxcode.flow import evals
 
 ROOT = Path(__file__).resolve().parents[2] / "examples" / "flow-evals"
