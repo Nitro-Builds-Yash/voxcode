@@ -393,7 +393,7 @@ def build_pdf():
     story.append(Spacer(1, 14))
 
     # SECTION 4: INTERVIEW QUESTIONS & ARCHITECTURAL DEFENSE
-    story.append(Paragraph("4. Comprehensive Interview Preparation & Defense Questions", h1_style))
+    story.append(Paragraph("4. Interview Questions", h1_style))
     story.append(Paragraph(
         "Here are the top technical questions senior engineering interviewers and hiring managers will ask you about VoxCode, accompanied by ideal, mathematically and architecturally sound answers.",
         body_style
