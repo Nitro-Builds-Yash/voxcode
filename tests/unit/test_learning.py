@@ -284,6 +284,23 @@ def test_contextual_chunks_are_annotated_cached_and_searchable(
     )  # switching off rebuilds
 
 
+def test_intent_model_survives_a_half_written_cache(tmp_path, monkeypatch):
+    from voxcode.agent.planner import intent_model
+    from voxcode.config import paths
+
+    monkeypatch.setattr(paths, "CACHE_DIR", tmp_path)
+    intent_model.default_model.cache_clear()
+    try:
+        intent_model.default_model()  # trains and writes the cache
+        (cache,) = tmp_path.glob("intent-model-*.npz")
+        assert not list(tmp_path.glob("*.tmp.npz"))  # the private file was renamed away
+        cache.write_bytes(b"PK\x03\x04 truncated")  # another process died mid-write
+        intent_model.default_model.cache_clear()
+        assert intent_model.default_model().labels  # retrains instead of raising BadZipFile
+    finally:
+        intent_model.default_model.cache_clear()
+
+
 def test_intent_model_beats_keyword_rules():
     from voxcode.agent.planner.intent_model import cross_validate, load_examples
     from voxcode.agent.planner.task_classifier import TaskClassifier, rule_classify

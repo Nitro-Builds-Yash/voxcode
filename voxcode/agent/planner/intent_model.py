@@ -11,7 +11,10 @@ Low-confidence predictions fall back to the keyword rules.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
+import threading
+import zipfile
 import zlib
 from functools import lru_cache
 from pathlib import Path
@@ -91,12 +94,15 @@ def default_model() -> IntentModel:
     try:
         data = np.load(cache)
         return IntentModel(list(data["labels"]), data["weights"], data["bias"])
-    except (OSError, ValueError, KeyError):
-        pass
+    except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
+        pass  # missing, half-written by another process, or from an older layout: retrain
     model = IntentModel.fit(load_examples())
     try:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(cache, labels=np.array(model.labels), weights=model.weights, bias=model.bias)
+        # Write to a private file and rename it, so a concurrent reader never sees half an archive.
+        tmp = cache.with_name(f"{cache.stem}.{os.getpid()}.{threading.get_ident()}.tmp.npz")
+        np.savez_compressed(tmp, labels=np.array(model.labels), weights=model.weights, bias=model.bias)
+        os.replace(tmp, cache)
     except OSError:
         pass
     return model
