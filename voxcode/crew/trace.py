@@ -230,7 +230,7 @@ class TraceStore:
 
     def save(self, trace: Trace) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
-        (self.root / f"{trace.id}.json").write_text(json.dumps(trace.to_dict(), indent=1))
+        (self.root / f"{trace.id}.json").write_text(json.dumps(trace.to_dict(), indent=1), encoding="utf-8")
 
     def get(self, trace_id: str) -> dict | None:
         trace = self._traces.get(trace_id)
@@ -238,7 +238,7 @@ class TraceStore:
             return trace.to_dict()
         path = self.root / f"{trace_id}.json"
         if re.fullmatch(r"[a-f0-9]{12}", trace_id) and path.exists():
-            return json.loads(path.read_text())
+            return json.loads(path.read_text(encoding="utf-8"))
         return None
 
     def update_result(self, trace_id: str, **fields) -> bool:
@@ -251,9 +251,9 @@ class TraceStore:
             return True
         path = self.root / f"{trace_id}.json"
         if re.fullmatch(r"[a-f0-9]{12}", trace_id) and path.exists():
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
             data.setdefault("result", {}).update(fields)
-            path.write_text(json.dumps(data, indent=1))
+            path.write_text(json.dumps(data, indent=1), encoding="utf-8")
             return True
         return False
 
@@ -266,7 +266,7 @@ class TraceStore:
             for path in self.root.glob("*.json"):
                 if path.stem not in items:
                     try:
-                        data = json.loads(path.read_text())
+                        data = json.loads(path.read_text(encoding="utf-8"))
                         items[path.stem] = {
                             k: data.get(k)
                             for k in ("id", "task", "mode", "status", "created", "duration", "total_tokens")

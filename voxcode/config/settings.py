@@ -3,12 +3,14 @@
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from voxcode import __version__
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     APP_NAME: str = "VoxCode"
-    APP_VERSION: str = "0.11.0"
+    APP_VERSION: str = __version__
     DEBUG: bool = False
     HOST: str = "127.0.0.1"
     PORT: int = 8000

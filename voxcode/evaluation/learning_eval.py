@@ -42,7 +42,7 @@ def run(repo: Path, queries: Path = DEFAULT_QUERIES) -> dict[str, dict[str, floa
     stats = indexer.index(repo)
     index = indexer.store.load(stats.repo_key)
     assert index is not None
-    cases = json.loads(queries.read_text())
+    cases = json.loads(queries.read_text(encoding="utf-8"))
     callers = training.caller_counts(index)
     search = training.bm25_lists(BM25Retriever(index.chunks))
     groups = []

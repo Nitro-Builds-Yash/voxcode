@@ -102,6 +102,8 @@ def evaluate(scenario: Scenario, mode: str, runner: Runner) -> dict:
                 input=patch if patch.endswith("\n") else patch + "\n",
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
             )
             applied, error = done.returncode == 0, done.stderr.strip()[:300]
         resolved = False
@@ -205,5 +207,7 @@ def cli(args) -> int:
     print("\n" + render(rows))
     print("\nSmall scenarios, one model, hidden tests as the judge: a sanity check, not a benchmark.")
     if args.out:
-        Path(args.out).write_text(json.dumps({"rows": rows, "summary": aggregate(rows)}, indent=1))
+        Path(args.out).write_text(
+            json.dumps({"rows": rows, "summary": aggregate(rows)}, indent=1), encoding="utf-8"
+        )
     return 0

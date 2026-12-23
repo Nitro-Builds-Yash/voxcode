@@ -36,7 +36,7 @@ K_VALUES = (1, 5, 10)
 
 
 def load_instances(path: Path, limit: int = 0) -> list[dict]:
-    instances = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    instances = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     return instances[:limit] if limit else instances
 
 
@@ -126,8 +126,8 @@ def main(argv: list[str] | None = None) -> None:
     totals: dict[str, float] = {}
     rows = []
     with contextlib.ExitStack() as stack:
-        out = stack.enter_context(args.output.open("w"))
-        preds = stack.enter_context(args.predictions.open("w")) if args.resolve else None
+        out = stack.enter_context(args.output.open("w", encoding="utf-8"))
+        preds = stack.enter_context(args.predictions.open("w", encoding="utf-8")) if args.resolve else None
         for number, instance in enumerate(instances, start=1):
             started = time.perf_counter()
             try:

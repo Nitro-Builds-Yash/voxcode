@@ -81,12 +81,12 @@ class LinearRanker:
             "scale": self.scale_.tolist(),
             "meta": self.meta,
         }
-        path.write_text(json.dumps(payload, indent=2))
+        path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     @classmethod
     def load(cls, path: Path) -> LinearRanker | None:
         try:
-            payload = json.loads(path.read_text())
+            payload = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
         if payload.get("features") != FEATURE_NAMES:

@@ -2,6 +2,13 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.11.3] Windows and version fixes
+
+### Fixed
+- Text files and git or test subprocesses now read and write UTF-8 explicitly. On Windows the default is the system code page, so a patch, review note or trace containing non-ASCII text (Hindi, accents, emoji) could raise `UnicodeEncodeError` or be written wrongly, and rewriting `.claude/settings.json` could corrupt non-ASCII entries.
+- Patch paths written with backslashes or a drive letter (`..\x`, `C:\x`) are rejected like `../x`, instead of relying on git alone to refuse them on Windows.
+- `/health` and the API docs reported 0.11.0. The version now comes from the package, and a test keeps `pyproject.toml`, the package, the extension and the changelog in step.
+
 ## [0.11.2] Parser and tooling updates
 
 ### Changed
