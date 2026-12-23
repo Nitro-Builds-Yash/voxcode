@@ -2,6 +2,17 @@
 
 All notable changes to VoxCode. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.11.7] Dependency updates
+
+### Changed
+- The release workflow uses current `checkout`, `setup-python`, `setup-node`, `upload-artifact`, `download-artifact` and `action-gh-release`, still pinned to commit SHAs. `upload-artifact` 7, `download-artifact` 8 and `action-gh-release` 3 only run when a `v*` tag is pushed, so they have not run yet.
+- The extension builds with TypeScript 7.1 and `@types/node` 26. `@types/vscode` stays on 1.90 because it must not be newer than `engines.vscode`; Dependabot is told to leave it alone.
+- The native extension moves from pyo3 0.25 to 0.29. Building it from source now needs Rust 1.83 or newer.
+- CI packages the extension with the same pinned `vsce` the release uses, so a problem that would only show up at release time (such as `@types/vscode` newer than `engines.vscode`) fails on the pull request instead.
+
+### Security
+- `minimatch` in the release tools is overridden to 11.x, which fixes two moderate advisories (GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4). `npm audit` reports no vulnerabilities there.
+
 ## [0.11.6] Release and CI hardening
 
 ### Security
