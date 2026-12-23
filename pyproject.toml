@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "voxcode"
-version = "0.11.5"
+version = "0.11.6"
 description = "Voice-assisted coding agent: ask a repository questions, get sourced answers or tested patches. Local-first, any model, MCP server."
 readme = "README.md"
 requires-python = ">=3.10"
